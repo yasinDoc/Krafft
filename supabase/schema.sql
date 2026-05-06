@@ -4,7 +4,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- ===========================
 -- PROFILES TABLE (Auth Users)
 -- ===========================
-CREATE TABLE profiles (
+CREATE TABLE IF NOT EXISTS profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   email VARCHAR(255) UNIQUE NOT NULL,
   full_name VARCHAR(255),
@@ -17,7 +17,7 @@ CREATE TABLE profiles (
 -- ===========================
 -- CREATOR PROFILES TABLE
 -- ===========================
-CREATE TABLE creator_profiles (
+CREATE TABLE IF NOT EXISTS creator_profiles (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   user_id UUID UNIQUE NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   shop_name VARCHAR(255) NOT NULL,
@@ -35,7 +35,7 @@ CREATE TABLE creator_profiles (
 -- ===========================
 -- PRODUCTS TABLE
 -- ===========================
-CREATE TABLE products (
+CREATE TABLE IF NOT EXISTS products (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   creator_id UUID NOT NULL REFERENCES creator_profiles(user_id) ON DELETE CASCADE,
   title VARCHAR(255) NOT NULL,
@@ -52,7 +52,7 @@ CREATE TABLE products (
 -- ===========================
 -- ORDERS TABLE
 -- ===========================
-CREATE TABLE orders (
+CREATE TABLE IF NOT EXISTS orders (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   buyer_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   total_amount DECIMAL(10, 2) NOT NULL,
@@ -68,7 +68,7 @@ CREATE TABLE orders (
 -- ===========================
 -- ORDER ITEMS TABLE
 -- ===========================
-CREATE TABLE order_items (
+CREATE TABLE IF NOT EXISTS order_items (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
   product_id UUID NOT NULL REFERENCES products(id),
@@ -84,7 +84,7 @@ CREATE TABLE order_items (
 -- ===========================
 -- REVIEWS TABLE
 -- ===========================
-CREATE TABLE reviews (
+CREATE TABLE IF NOT EXISTS reviews (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
   buyer_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
@@ -97,7 +97,7 @@ CREATE TABLE reviews (
 -- ===========================
 -- PAYOUTS TABLE
 -- ===========================
-CREATE TABLE payouts (
+CREATE TABLE IF NOT EXISTS payouts (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   creator_id UUID NOT NULL REFERENCES creator_profiles(user_id) ON DELETE CASCADE,
   amount DECIMAL(10, 2) NOT NULL,
@@ -243,12 +243,12 @@ CREATE POLICY payouts_update ON payouts
 -- ===========================
 -- INDEXES FOR PERFORMANCE
 -- ===========================
-CREATE INDEX idx_creator_profiles_user_id ON creator_profiles(user_id);
-CREATE INDEX idx_products_creator_id ON products(creator_id);
-CREATE INDEX idx_products_status ON products(status);
-CREATE INDEX idx_orders_buyer_id ON orders(buyer_id);
-CREATE INDEX idx_order_items_order_id ON order_items(order_id);
-CREATE INDEX idx_order_items_product_id ON order_items(product_id);
-CREATE INDEX idx_reviews_product_id ON reviews(product_id);
-CREATE INDEX idx_reviews_buyer_id ON reviews(buyer_id);
-CREATE INDEX idx_payouts_creator_id ON payouts(creator_id);
+CREATE INDEX IF NOT EXISTS idx_creator_profiles_user_id ON creator_profiles(user_id);
+CREATE INDEX IF NOT EXISTS idx_products_creator_id ON products(creator_id);
+CREATE INDEX IF NOT EXISTS idx_products_status ON products(status);
+CREATE INDEX IF NOT EXISTS idx_orders_buyer_id ON orders(buyer_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_product_id ON order_items(product_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_product_id ON reviews(product_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_buyer_id ON reviews(buyer_id);
+CREATE INDEX IF NOT EXISTS idx_payouts_creator_id ON payouts(creator_id);
