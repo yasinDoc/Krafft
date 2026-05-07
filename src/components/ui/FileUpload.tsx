@@ -1,13 +1,12 @@
-// src/components/ui/FileUpload.tsx
 'use client'
 
-import { forwardRef, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 interface FileUploadProps {
   label?: string
   accept?: string
   multiple?: boolean
-  maxSize?: number // in bytes
+  maxSize?: number
   maxFiles?: number
   disabled?: boolean
   required?: boolean
@@ -16,11 +15,11 @@ interface FileUploadProps {
   className?: string
 }
 
-const FileUpload = forwardRef<HTMLInputElement, FileUploadProps>(({
+export default function FileUpload({
   label,
   accept = 'image/*',
   multiple = false,
-  maxSize = 5 * 1024 * 1024, // 5MB default
+  maxSize = 5 * 1024 * 1024,
   maxFiles = 1,
   disabled = false,
   required = false,
@@ -28,44 +27,11 @@ const FileUpload = forwardRef<HTMLInputElement, FileUploadProps>(({
   onFilesChange,
   className = '',
   ...props
-}, ref) => {
+}: FileUploadProps) {
   const [files, setFiles] = useState<File[]>([])
   const [previews, setPreviews] = useState<string[]>([])
   const [localError, setLocalError] = useState<string>('')
   const inputRef = useRef<HTMLInputElement>(null)
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(e.target.files || [])
-    const newError = validateFiles(selectedFiles)
-
-    if (newError) {
-      setLocalError(newError)
-      setFiles([])
-      setPreviews([])
-      return
-    }
-
-    setLocalError('')
-    setFiles(selectedFiles)
-    onFilesChange?.(selectedFiles)
-
-    // Generate previews for images
-    const newPreviews: string[] = []
-    selectedFiles.forEach((file) => {
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader()
-        reader.onload = (e) => {
-          if (e.target?.result) {
-            newPreviews.push(e.target.result as string)
-            if (newPreviews.length === selectedFiles.length) {
-              setPreviews(newPreviews)
-            }
-          }
-        }
-        reader.readAsDataURL(file)
-      }
-    })
-  }
 
   const validateFiles = (selectedFiles: File[]): string => {
     if (selectedFiles.length === 0) return ''
@@ -79,6 +45,38 @@ const FileUpload = forwardRef<HTMLInputElement, FileUploadProps>(({
     }
 
     return ''
+  }
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(event.target.files || [])
+    const newError = validateFiles(selectedFiles)
+
+    if (newError) {
+      setLocalError(newError)
+      setFiles([])
+      setPreviews([])
+      return
+    }
+
+    setLocalError('')
+    setFiles(selectedFiles)
+    onFilesChange?.(selectedFiles)
+
+    const newPreviews: string[] = []
+    selectedFiles.forEach((file) => {
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader()
+        reader.onload = (loadEvent) => {
+          if (loadEvent.target?.result) {
+            newPreviews.push(loadEvent.target.result as string)
+            if (newPreviews.length === selectedFiles.length) {
+              setPreviews(newPreviews)
+            }
+          }
+        }
+        reader.readAsDataURL(file)
+      }
+    })
   }
 
   const removeFile = (index: number) => {
@@ -103,17 +101,12 @@ const FileUpload = forwardRef<HTMLInputElement, FileUploadProps>(({
         </label>
       )}
 
-      {/* Upload Area */}
       <div
         onClick={() => !disabled && inputRef.current?.click()}
-        className={`relative border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-          displayError
-            ? 'border-red-300 bg-red-50'
-            : 'border-gray-300 bg-gray-50 hover:border-teal-400 hover:bg-teal-50'
-        } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+        className={`relative border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${displayError ? 'border-red-300 bg-red-50' : 'border-gray-300 bg-gray-50 hover:border-teal-400 hover:bg-teal-50'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
         <input
-          ref={ref || inputRef}
+          ref={inputRef}
           type="file"
           accept={accept}
           multiple={multiple}
@@ -128,23 +121,19 @@ const FileUpload = forwardRef<HTMLInputElement, FileUploadProps>(({
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 16v-4m0 0V8m0 4h4m-4 0H8M4 20h16a2 2 0 002-2V6a2 2 0 00-2-2H4a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>
 
-        <p className="text-sm font-medium text-gray-700">
-          Click to upload or drag and drop
-        </p>
+        <p className="text-sm font-medium text-gray-700">Click to upload or drag and drop</p>
         <p className="text-xs text-gray-500 mt-1">
           {accept === 'image/*' ? 'PNG, JPG, GIF up to ' : 'Files up to '}
           {(maxSize / 1024 / 1024).toFixed(2)}MB
         </p>
       </div>
 
-      {/* File List */}
       {files.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm font-medium text-gray-700">
             {files.length} {files.length === 1 ? 'file' : 'files'} selected
           </p>
 
-          {/* Image Previews */}
           {previews.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {previews.map((preview, index) => (
@@ -168,7 +157,6 @@ const FileUpload = forwardRef<HTMLInputElement, FileUploadProps>(({
             </div>
           )}
 
-          {/* File List (non-image files) */}
           <div className="space-y-1">
             {files.map((file, index) => (
               <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded border border-gray-200">
@@ -188,14 +176,7 @@ const FileUpload = forwardRef<HTMLInputElement, FileUploadProps>(({
         </div>
       )}
 
-      {/* Error Message */}
-      {displayError && (
-        <p className="text-sm text-red-600">{displayError}</p>
-      )}
+      {displayError && <p className="text-sm text-red-600">{displayError}</p>}
     </div>
   )
-})
-
-FileUpload.displayName = 'FileUpload'
-
-export default FileUpload
+}

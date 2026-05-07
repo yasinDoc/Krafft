@@ -513,12 +513,12 @@ export default async function ProductDetail({ params }) {
 ---
 
 ### Definition of Done ✓
-- [ ] Homepage shows all products with filters
-- [ ] Product pages SEO-optimized
-- [ ] Creator shop pages working
-- [ ] Cart adds/removes items
-- [ ] Checkout form collects shipping
-- [ ] Orders can be viewed
+- [x] Homepage shows all products with filters
+- [x] Product pages SEO-optimized
+- [x] Creator shop pages working
+- [x] Cart adds/removes items
+- [x] Checkout form collects shipping
+- [x] Orders can be viewed
 - [ ] All changes PR'd and merged
 
 ---

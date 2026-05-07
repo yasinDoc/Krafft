@@ -1,4 +1,5 @@
 import '../styles/globals.css'
+import { CartProvider } from '@/context/CartContext'
 
 export const metadata = {
   title: 'Krafft',
@@ -9,7 +10,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        {children}
+        <CartProvider>
+          {children}
+        </CartProvider>
       </body>
     </html>
   )
