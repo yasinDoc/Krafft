@@ -351,7 +351,10 @@ export async function createCreatorProfile(
     throw new Error(`Creator profile creation failed: ${error.message}`)
   }
 
-  await supabase.from('profiles').update({ role: 'creator' }).eq('id', user.id)
+  const { error: updateRoleError } = await supabase.from('profiles').update({ role: 'creator' }).eq('id', user.id)
+  if (updateRoleError) {
+    throw new Error(`Profile role update failed: ${updateRoleError.message}`)
+  }
 
   return data
 }
