@@ -1,24 +1,204 @@
-import { createClient } from '@supabase/supabase-js'
+// src/lib/supabase.ts
+import { createClient, SupabaseClient, User } from '@supabase/supabase-js'
 import { Database } from '@/types/database'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+let supabaseClient: SupabaseClient<Database> | null = null
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error(
-    'Missing Supabase environment variables. Please check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY'
-  )
+function getSupabaseClient(): SupabaseClient<Database> {
+  if (!supabaseClient) {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+    if (!supabaseUrl || !supabaseAnonKey) {
+      throw new Error('Supabase environment variables not configured')
+    }
+
+    supabaseClient = createClient<Database>(supabaseUrl, supabaseAnonKey)
+  }
+
+  return supabaseClient
 }
 
-/**
- * Supabase client instance
- * Used for all database queries and authentication
- */
-export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey)
+// Helper functions for common queries
+export async function getProducts() {
+  const supabase = getSupabaseClient()
 
-/**
- * Helper: Get current user session
- */
+  const { data, error } = await supabase
+    .from('products')
+    .select(`
+      id,
+      title,
+      price,
+      images,
+      category,
+      status,
+      creator:creator_profiles (
+        username,
+        shop_name
+      )
+    `)
+    .eq('status', 'active')
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+
+  // Transform the data to match our Product interface
+  return data?.map(product => ({
+    ...product,
+    creator: Array.isArray(product.creator) ? product.creator[0] : product.creator
+  })) || []
+}
+
+export async function getProduct(id: string) {
+  const supabase = getSupabaseClient()
+
+  const { data, error } = await supabase
+    .from('products')
+    .select(`
+      *,
+      creator:creator_profiles!inner (
+        username,
+        shop_name,
+        bio,
+        location
+      )
+    `)
+    .eq('id', id)
+    .single()
+
+  if (error) throw error
+
+  // Transform the data to match our interface
+  return {
+    ...data,
+    creator: Array.isArray(data.creator) ? data.creator[0] : data.creator
+  }
+}
+
+export async function getCreatorByUsername(username: string) {
+  const supabase = getSupabaseClient()
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select(`
+      id,
+      username,
+      shop_name,
+      bio,
+      location,
+      avatar_url,
+      banner_url,
+      created_at
+    `)
+    .eq('username', username)
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+export async function getCreatorProducts(creatorId: string) {
+  const supabase = getSupabaseClient()
+
+  const { data, error } = await supabase
+    .from('products')
+    .select(`
+      id,
+      title,
+      price,
+      images,
+      category,
+      status,
+      created_at
+    `)
+    .eq('creator_id', creatorId)
+    .eq('status', 'active')
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return data
+}
+
+export async function getBuyerOrders(buyerId: string) {
+  const supabase = getSupabaseClient()
+
+  const { data, error } = await supabase
+    .from('orders')
+    .select(`
+      id,
+      status,
+      total_amount,
+      created_at,
+      order_items (
+        id,
+        quantity,
+        price,
+        commission_amount,
+        creator_payout,
+        product:products (
+          id,
+          title,
+          images,
+          creator:creator_profiles (
+            username,
+            shop_name
+          )
+        )
+      )
+    `)
+    .eq('buyer_id', buyerId)
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return data
+}
+
+export async function getOrderById(orderId: string) {
+  const supabase = getSupabaseClient()
+
+  const { data, error } = await supabase
+    .from('orders')
+    .select(`
+      id,
+      status,
+      total_amount,
+      created_at,
+      buyer_id,
+      shipping_name,
+      shipping_email,
+      shipping_phone,
+      shipping_address,
+      shipping_city,
+      order_items (
+        id,
+        quantity,
+        price,
+        commission_amount,
+        creator_payout,
+        product:products (
+          id,
+          title,
+          description,
+          images,
+          category,
+          creator:creator_profiles (
+            username,
+            shop_name,
+            bio,
+            location
+          )
+        )
+      )
+    `)
+    .eq('id', orderId)
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+export const supabase = getSupabaseClient()
+
 export async function getCurrentUser() {
   const {
     data: { user },
@@ -26,18 +206,11 @@ export async function getCurrentUser() {
   return user
 }
 
-/**
- * Helper: Get current user profile with role
- */
 export async function getCurrentProfile() {
   const user = await getCurrentUser()
   if (!user) return null
 
-  const { data: profile, error } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .single()
+  const { data: profile, error } = await supabase.from('profiles').select('*').eq('id', user.id).single()
 
   if (error) {
     console.error('Error fetching profile:', error)
@@ -47,9 +220,6 @@ export async function getCurrentProfile() {
   return profile
 }
 
-/**
- * Helper: Get creator profile for current user
- */
 export async function getCurrentCreatorProfile() {
   const user = await getCurrentUser()
   if (!user) return null
@@ -68,32 +238,22 @@ export async function getCurrentCreatorProfile() {
   return creatorProfile
 }
 
-/**
- * Helper: Check if user is authenticated
- */
 export async function isAuthenticated() {
   const user = await getCurrentUser()
   return !!user
 }
 
-/**
- * Helper: Check if current user is a creator
- */
 export async function isCreator() {
   const profile = await getCurrentProfile()
   return profile?.role === 'creator'
 }
 
-/**
- * Helper: Signup new user (buyer or creator)
- */
 export async function signUpUser(
   email: string,
   password: string,
   fullName: string,
   role: 'buyer' | 'creator' = 'buyer'
 ) {
-  // 1. Create auth user
   const { data: authData, error: authError } = await supabase.auth.signUp({
     email,
     password,
@@ -110,7 +270,6 @@ export async function signUpUser(
     throw new Error('Signup failed: No user ID returned')
   }
 
-  // 2. Create profile record
   const { error: profileError } = await supabase.from('profiles').insert({
     id: authData.user.id,
     email,
@@ -119,17 +278,12 @@ export async function signUpUser(
   })
 
   if (profileError) {
-    // Clean up: delete auth user if profile creation fails
-    await supabase.auth.admin.deleteUser(authData.user.id)
     throw new Error(`Profile creation failed: ${profileError.message}`)
   }
 
   return authData.user
 }
 
-/**
- * Helper: Login user
- */
 export async function loginUser(email: string, password: string) {
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
@@ -143,9 +297,6 @@ export async function loginUser(email: string, password: string) {
   return data
 }
 
-/**
- * Helper: Logout user
- */
 export async function logoutUser() {
   const { error } = await supabase.auth.signOut()
   if (error) {
@@ -153,9 +304,6 @@ export async function logoutUser() {
   }
 }
 
-/**
- * Helper: Reset password
- */
 export async function resetPassword(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/reset-password`,
@@ -166,9 +314,6 @@ export async function resetPassword(email: string) {
   }
 }
 
-/**
- * Helper: Update password after reset
- */
 export async function updatePassword(newPassword: string) {
   const { error } = await supabase.auth.updateUser({
     password: newPassword,
@@ -179,9 +324,6 @@ export async function updatePassword(newPassword: string) {
   }
 }
 
-/**
- * Helper: Create creator profile
- */
 export async function createCreatorProfile(
   shopName: string,
   username: string,
@@ -209,24 +351,16 @@ export async function createCreatorProfile(
     throw new Error(`Creator profile creation failed: ${error.message}`)
   }
 
-  // Update user profile role to creator
-  await supabase
-    .from('profiles')
-    .update({ role: 'creator' })
-    .eq('id', user.id)
+  const { error: updateRoleError } = await supabase.from('profiles').update({ role: 'creator' }).eq('id', user.id)
+  if (updateRoleError) {
+    throw new Error(`Profile role update failed: ${updateRoleError.message}`)
+  }
 
   return data
 }
 
-/**
- * Helper: Get username availability
- */
 export async function isUsernameAvailable(username: string): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('creator_profiles')
-    .select('id')
-    .eq('username', username)
-    .limit(1)
+  const { data, error } = await supabase.from('creator_profiles').select('id').eq('username', username).limit(1)
 
   if (error) {
     console.error('Error checking username:', error)
@@ -236,13 +370,10 @@ export async function isUsernameAvailable(username: string): Promise<boolean> {
   return data.length === 0
 }
 
-/**
- * Helper: Listen to auth state changes
- */
-export function onAuthStateChange(callback: (user: any) => void) {
+export function onAuthStateChange(callback: (user: User | null) => void) {
   const {
     data: { subscription },
-  } = supabase.auth.onAuthStateChange(async (event, session) => {
+  } = supabase.auth.onAuthStateChange((_event, session) => {
     callback(session?.user || null)
   })
 
