@@ -1,5 +1,5 @@
 // src/lib/supabase.ts
-import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { createClient, SupabaseClient, User } from '@supabase/supabase-js'
 import { Database } from '@/types/database'
 
 let supabaseClient: SupabaseClient<Database> | null = null
@@ -278,7 +278,6 @@ export async function signUpUser(
   })
 
   if (profileError) {
-    await supabase.auth.admin.deleteUser(authData.user.id)
     throw new Error(`Profile creation failed: ${profileError.message}`)
   }
 
@@ -368,7 +367,7 @@ export async function isUsernameAvailable(username: string): Promise<boolean> {
   return data.length === 0
 }
 
-export function onAuthStateChange(callback: (user: any) => void) {
+export function onAuthStateChange(callback: (user: User | null) => void) {
   const {
     data: { subscription },
   } = supabase.auth.onAuthStateChange(async (_event, session) => {
