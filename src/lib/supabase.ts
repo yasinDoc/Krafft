@@ -370,7 +370,7 @@ export async function isUsernameAvailable(username: string): Promise<boolean> {
 export function onAuthStateChange(callback: (user: User | null) => void) {
   const {
     data: { subscription },
-  } = supabase.auth.onAuthStateChange(async (_event, session) => {
+  } = supabase.auth.onAuthStateChange((_event, session) => {
     callback(session?.user || null)
   })
 
