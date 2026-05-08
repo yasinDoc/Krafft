@@ -107,166 +107,141 @@ const mockProducts = [
 
 export default function BuyerHomepage() {
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Hero Banner */}
-      <div className="relative h-72 md:h-96 bg-gradient-to-r from-teal-500 to-blue-600 overflow-hidden">
-        <div className="absolute inset-0 opacity-15">
-          <Image
-            src="https://via.placeholder.com/1920x400?text=Shop+Local"
-            alt="Hero"
-            fill
-            className="object-cover"
-          />
-        </div>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-white px-4">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">Welcome to Krafft</h1>
-            <p className="text-lg md:text-xl mb-8 opacity-95">Discover Unique Handmade Products from Local Artisans</p>
-            <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <Link
-                href="#featured"
-                className="bg-white text-teal-600 px-8 py-3 rounded-full font-semibold hover:bg-gray-100 transition-colors"
-              >
-                Shop Now
-              </Link>
-              <Link
-                href="/category/all"
-                className="bg-teal-700 text-white px-8 py-3 rounded-full font-semibold hover:bg-teal-800 transition-colors"
-              >
-                Browse All
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Category Cards */}
-        <section className="mb-16">
-          <h2 className="text-2xl font-bold text-gray-900 mb-8">Shop by Category</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Fashion */}
-            <Link href="/category/fashion" className="group relative overflow-hidden rounded-lg shadow-md hover:shadow-lg transition-shadow h-40">
-              <div className="relative w-full h-full">
-                <Image
-                  src="https://via.placeholder.com/400x300?text=Fashion"
-                  alt="Fashion"
-                  fill
-                  className="object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-              </div>
-              <div className="absolute inset-0 bg-black bg-opacity-40 group-hover:bg-opacity-50 flex items-center justify-center transition-all">
-                <div className="text-center">
-                  <h3 className="text-2xl font-bold text-white mb-2">Fashion</h3>
-                  <p className="text-white text-sm">Traditional & Modern Styles</p>
-                </div>
-              </div>
-            </Link>
-
-            {/* Beauty */}
-            <Link href="/category/beauty" className="group relative overflow-hidden rounded-lg shadow-md hover:shadow-lg transition-shadow h-40">
-              <div className="relative w-full h-full">
-                <Image
-                  src="https://via.placeholder.com/400x300?text=Beauty"
-                  alt="Beauty"
-                  fill
-                  className="object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-              </div>
-              <div className="absolute inset-0 bg-black bg-opacity-40 group-hover:bg-opacity-50 flex items-center justify-center transition-all">
-                <div className="text-center">
-                  <h3 className="text-2xl font-bold text-white mb-2">Beauty</h3>
-                  <p className="text-white text-sm">Natural & Organic Products</p>
-                </div>
-              </div>
-            </Link>
-
-            {/* Handcraft */}
-            <Link href="/category/handcraft" className="group relative overflow-hidden rounded-lg shadow-md hover:shadow-lg transition-shadow h-40">
-              <div className="relative w-full h-full">
-                <Image
-                  src="https://via.placeholder.com/400x300?text=Handcraft"
-                  alt="Handcraft"
-                  fill
-                  className="object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-              </div>
-              <div className="absolute inset-0 bg-black bg-opacity-40 group-hover:bg-opacity-50 flex items-center justify-center transition-all">
-                <div className="text-center">
-                  <h3 className="text-2xl font-bold text-white mb-2">Handcraft</h3>
-                  <p className="text-white text-sm">Artisan Made Items</p>
-                </div>
-              </div>
-            </Link>
-          </div>
-        </section>
-
-        {/* Deals of the Day */}
-        <section className="mb-16 bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-8">
+    <div className="min-h-screen bg-parchment">
+      {/* Hero Section */}
+      <section className="bg-ink text-parchment">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">Today's Deals</h2>
-              <p className="text-sm text-gray-600 mt-1">Limited time offers on selected items</p>
+              <div className="font-mono text-sm text-stone/60 mb-6 tracking-wider">// MADE BY REAL PEOPLE</div>
+              <h1 className="font-display text-5xl lg:text-6xl font-semibold leading-tight mb-6">
+                Made by real people.<br />
+                <em className="text-terracotta">For real moments.</em>
+              </h1>
+              <p className="text-stone/80 text-lg leading-relaxed mb-8 max-w-md">
+                Discover handcrafted fashion, beauty & artisan goods from independent creators across Bangladesh.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Link
+                  href="#featured"
+                  className="bg-terracotta hover:bg-umber text-parchment font-semibold py-4 px-8 rounded-lg transition-colors text-center"
+                >
+                  Shop Now
+                </Link>
+                <Link
+                  href="/sell"
+                  className="border border-stone/30 text-stone/80 hover:text-parchment hover:border-stone/50 font-semibold py-4 px-8 rounded-lg transition-colors text-center"
+                >
+                  Sell on Krafft
+                </Link>
+              </div>
             </div>
-            <Link href="/deals" className="text-teal-600 font-semibold hover:text-teal-700 text-sm">
-              See all deals →
+            <div className="relative">
+              <div className="bg-stone/10 rounded-2xl p-8 border border-stone/20">
+                <div className="text-center">
+                  <div className="text-6xl mb-4">🧵</div>
+                  <p className="text-stone/60 text-sm">Handcrafted with care</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Category Pills */}
+      <section className="bg-sand border-y border-stone/10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex items-center gap-3 overflow-x-auto pb-2">
+            <Link
+              href="/category/all"
+              className="bg-ink text-parchment px-6 py-3 rounded-full font-semibold text-sm whitespace-nowrap hover:bg-stone transition-colors"
+            >
+              All
+            </Link>
+            <Link
+              href="/category/fashion"
+              className="bg-terracotta/10 text-terracotta px-6 py-3 rounded-full font-semibold text-sm whitespace-nowrap hover:bg-terracotta/20 transition-colors"
+            >
+              Fashion
+            </Link>
+            <Link
+              href="/category/beauty"
+              className="bg-sage/10 text-sage px-6 py-3 rounded-full font-semibold text-sm whitespace-nowrap hover:bg-sage/20 transition-colors"
+            >
+              Beauty
+            </Link>
+            <Link
+              href="/category/handcraft"
+              className="bg-umber/10 text-umber px-6 py-3 rounded-full font-semibold text-sm whitespace-nowrap hover:bg-umber/20 transition-colors"
+            >
+              Handcraft
+            </Link>
+            <Link
+              href="/category/jewelry"
+              className="bg-gold/10 text-gold px-6 py-3 rounded-full font-semibold text-sm whitespace-nowrap hover:bg-gold/20 transition-colors"
+            >
+              Jewelry
+            </Link>
+            <Link
+              href="/category/home"
+              className="bg-blush/10 text-blush px-6 py-3 rounded-full font-semibold text-sm whitespace-nowrap hover:bg-blush/20 transition-colors"
+            >
+              Home Decor
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-            {mockProducts.filter(p => p.discount > 0).slice(0, 4).map(product => (
-              <ProductCard key={product.id} {...product} />
-            ))}
-          </div>
-        </section>
+        </div>
+      </section>
 
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         {/* Featured Products */}
-        <section id="featured">
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-2xl font-bold text-gray-900">Featured Products</h2>
-            <Link href="/all-products" className="text-teal-600 font-semibold hover:text-teal-700 text-sm">
+        <section id="featured" className="mb-20">
+          <div className="flex items-center justify-between mb-12">
+            <div>
+              <h2 className="font-display text-4xl font-semibold text-ink mb-2">Featured Products</h2>
+              <p className="text-stone text-lg">Handpicked by our curators</p>
+            </div>
+            <Link
+              href="/products"
+              className="text-terracotta hover:text-umber font-semibold transition-colors"
+            >
               View all →
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {mockProducts.map(product => (
               <ProductCard key={product.id} {...product} />
             ))}
           </div>
         </section>
 
-        {/* Info Section */}
-        <section className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Free Shipping */}
-          <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 text-center hover:shadow-md transition-shadow">
-            <div className="flex justify-center mb-4">
-              <svg className="w-12 h-12 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
-              </svg>
-            </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Free Shipping</h3>
-            <p className="text-gray-600 text-sm">On orders above Tk 500</p>
+        {/* Trust Section */}
+        <section className="bg-sand rounded-2xl p-12 border border-stone/10">
+          <div className="text-center mb-12">
+            <h2 className="font-display text-3xl font-semibold text-ink mb-4">Why shop on Krafft?</h2>
+            <p className="text-stone text-lg max-w-2xl mx-auto">Every purchase supports local artisans and guarantees authentic, handcrafted quality.</p>
           </div>
-
-          {/* Secure Payment */}
-          <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 text-center hover:shadow-md transition-shadow">
-            <div className="flex justify-center mb-4">
-              <svg className="w-12 h-12 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="text-center">
+              <div className="bg-sage/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span className="text-2xl">✓</span>
+              </div>
+              <h3 className="font-display font-semibold text-ink mb-2">Verified Creators</h3>
+              <p className="text-stone text-sm">Every artisan is personally vetted for quality and authenticity.</p>
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Secure Payment</h3>
-            <p className="text-gray-600 text-sm">100% safe transactions</p>
-          </div>
-
-          {/* Easy Returns */}
-          <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 text-center hover:shadow-md transition-shadow">
-            <div className="flex justify-center mb-4">
-              <svg className="w-12 h-12 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 11l3 3L22 4m0 0l-9 9m9-9h-9" />
-              </svg>
+            <div className="text-center">
+              <div className="bg-terracotta/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span className="text-2xl">🔒</span>
+              </div>
+              <h3 className="font-display font-semibold text-ink mb-2">Secure Payments</h3>
+              <p className="text-stone text-sm">SSL-encrypted checkout with bKash and card payment options.</p>
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Easy Returns</h3>
-            <p className="text-gray-600 text-sm">7-day return policy</p>
+            <div className="text-center">
+              <div className="bg-gold/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span className="text-2xl">↩️</span>
+              </div>
+              <h3 className="font-display font-semibold text-ink mb-2">7-Day Returns</h3>
+              <p className="text-stone text-sm">Not satisfied? Return within 7 days for a full refund.</p>
+            </div>
           </div>
         </section>
       </div>

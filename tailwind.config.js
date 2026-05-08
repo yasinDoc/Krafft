@@ -8,21 +8,18 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        teal: {
-          50: '#f0fdfa',
-          100: '#ccfbf1',
-          200: '#99f6e4',
-          300: '#5eead4',
-          400: '#2dd4bf',
-          500: '#14b8a6',
-          600: '#0d9488',
-          700: '#0f766e',
-          800: '#115e59',
-          900: '#134e4a',
-        },
+        ink: '#141210',
+        terracotta: '#C8622A',
+        umber: '#7A5C3C',
+        sage: '#6B7F5E',
+        gold: '#B8922A',
+        parchment: '#FDFAF5',
+        sand: '#F5F0E6',
+        stone: '#9A9080',
       },
       fontFamily: {
-        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-cormorant)', 'serif'],
+        sans: ['var(--font-outfit)', 'system-ui', 'sans-serif'],
       },
     },
   },

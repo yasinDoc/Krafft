@@ -31,7 +31,7 @@ export async function getProducts() {
       images,
       category,
       status,
-      creator:profiles!products_creator_id_fkey (
+      creator:creator_profiles (
         username,
         shop_name
       )
@@ -55,7 +55,7 @@ export async function getProduct(id: string) {
     .from('products')
     .select(`
       *,
-      creator:profiles!products_creator_id_fkey (
+      creator:creator_profiles!inner (
         username,
         shop_name,
         bio,
@@ -138,7 +138,7 @@ export async function getBuyerOrders(buyerId: string) {
           id,
           title,
           images,
-          creator:profiles!products_creator_id_fkey (
+          creator:creator_profiles (
             username,
             shop_name
           )
@@ -180,7 +180,7 @@ export async function getOrderById(orderId: string) {
           description,
           images,
           category,
-          creator:profiles!products_creator_id_fkey (
+          creator:creator_profiles (
             username,
             shop_name,
             bio,

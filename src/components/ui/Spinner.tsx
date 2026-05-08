@@ -17,8 +17,8 @@ export default function Spinner({
   }
 
   const colorStyles = {
-    primary: 'text-teal-600',
-    white: 'text-white'
+    primary: 'text-terracotta',
+    white: 'text-parchment'
   }
 
   return (

@@ -29,15 +29,15 @@ function getStatusIcon(status: string) {
 function getStatusColor(status: string) {
   switch (status) {
     case 'pending':
-      return 'bg-yellow-100 text-yellow-800'
+      return 'bg-gold/10 text-gold border border-gold/20'
     case 'paid':
-      return 'bg-blue-100 text-blue-800'
+      return 'bg-sage/10 text-sage border border-sage/20'
     case 'shipped':
-      return 'bg-purple-100 text-purple-800'
+      return 'bg-terracotta/10 text-terracotta border border-terracotta/20'
     case 'delivered':
-      return 'bg-green-100 text-green-800'
+      return 'bg-umber/10 text-umber border border-umber/20'
     default:
-      return 'bg-gray-100 text-gray-800'
+      return 'bg-stone/10 text-stone border border-stone/20'
   }
 }
 
@@ -51,11 +51,11 @@ function OrderCard({ order }: { order: any }) {
   const totalItems = order.order_items?.reduce((sum: number, item: any) => sum + item.quantity, 0) || 0
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow">
+    <div className="bg-sand rounded-lg border border-stone/10 p-6 hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
       <div className="flex items-start justify-between mb-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <h3 className="text-lg font-semibold text-gray-900">
+            <h3 className="font-display text-lg font-semibold text-ink">
               Order #{order.id.slice(-8)}
             </h3>
             <Badge className={getStatusColor(order.status)}>
@@ -65,16 +65,16 @@ function OrderCard({ order }: { order: any }) {
               </div>
             </Badge>
           </div>
-          <div className="flex items-center text-sm text-gray-600">
+          <div className="flex items-center text-sm text-stone">
             <Calendar className="w-4 h-4 mr-1" />
             {orderDate}
           </div>
         </div>
         <div className="text-right">
-          <div className="text-lg font-semibold text-gray-900">
+          <div className="font-display text-lg font-semibold text-terracotta">
             Tk {order.total_amount}
           </div>
-          <div className="text-sm text-gray-600">
+          <div className="text-sm text-stone">
             {totalItems} item{totalItems !== 1 ? 's' : ''}
           </div>
         </div>
@@ -84,7 +84,7 @@ function OrderCard({ order }: { order: any }) {
       <div className="space-y-3 mb-4">
         {order.order_items?.slice(0, 2).map((item: any) => (
           <div key={item.id} className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
+            <div className="w-12 h-12 bg-stone/5 rounded-md overflow-hidden flex-shrink-0">
               {item.product?.images?.[0] && (
                 <img
                   src={item.product.images[0]}
@@ -94,36 +94,36 @@ function OrderCard({ order }: { order: any }) {
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="text-sm font-medium text-gray-900 truncate">
+              <h4 className="text-sm font-medium text-ink truncate">
                 {item.product?.title}
               </h4>
-              <p className="text-xs text-gray-600">
+              <p className="text-xs text-stone">
                 by {item.product?.creator?.shop_name}
               </p>
             </div>
-            <div className="text-sm text-gray-900">
+            <div className="text-sm text-ink font-medium">
               Tk {item.price} × {item.quantity}
             </div>
           </div>
         ))}
 
         {order.order_items && order.order_items.length > 2 && (
-          <div className="text-sm text-gray-600">
+          <div className="text-sm text-stone">
             +{order.order_items.length - 2} more item{order.order_items.length - 2 !== 1 ? 's' : ''}
           </div>
         )}
       </div>
 
       {/* Actions */}
-      <div className="flex justify-between items-center pt-4 border-t border-gray-200">
+      <div className="flex justify-between items-center pt-4 border-t border-stone/20">
         <Link
           href={`/orders/${order.id}`}
-          className="text-teal-600 hover:text-teal-700 text-sm font-medium"
+          className="text-terracotta hover:text-umber text-sm font-medium transition-colors"
         >
           View Details →
         </Link>
         {order.status === 'delivered' && (
-          <button className="text-gray-600 hover:text-gray-800 text-sm font-medium">
+          <button className="text-stone hover:text-ink text-sm font-medium transition-colors">
             Leave Review
           </button>
         )}
@@ -137,9 +137,9 @@ async function OrdersList() {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     return (
       <div className="text-center py-12">
-        <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-gray-900 mb-2">Database not configured</h3>
-        <p className="text-gray-600">
+        <Package className="w-12 h-12 text-stone/40 mx-auto mb-4" />
+        <h3 className="font-display text-lg font-medium text-ink mb-2">Database not configured</h3>
+        <p className="text-stone">
           Please configure your Supabase credentials to view orders.
         </p>
       </div>
@@ -153,14 +153,14 @@ async function OrdersList() {
     if (!orders || orders.length === 0) {
       return (
         <div className="text-center py-12">
-          <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">No orders yet</h3>
-          <p className="text-gray-600 mb-6">
+          <Package className="w-12 h-12 text-stone/40 mx-auto mb-4" />
+          <h3 className="font-display text-lg font-medium text-ink mb-2">No orders yet</h3>
+          <p className="text-stone mb-6">
             You haven't placed any orders yet. Start shopping to see your order history here.
           </p>
           <Link
             href="/"
-            className="inline-flex items-center px-4 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-700 transition-colors"
+            className="inline-flex items-center px-6 py-3 bg-terracotta text-parchment rounded-md hover:bg-umber transition-colors font-medium"
           >
             Start Shopping
           </Link>
@@ -179,8 +179,8 @@ async function OrdersList() {
     console.error('Error fetching orders:', error)
     return (
       <div className="text-center py-12">
-        <h3 className="text-lg font-medium text-gray-900 mb-2">Unable to load orders</h3>
-        <p className="text-gray-600">
+        <h3 className="font-display text-lg font-medium text-ink mb-2">Unable to load orders</h3>
+        <p className="text-stone">
           Please try again later or contact support if the problem persists.
         </p>
       </div>
@@ -190,20 +190,20 @@ async function OrdersList() {
 
 export default function OrdersPage() {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-parchment">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <header className="bg-ink text-parchment shadow-sm border-b border-stone/20">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">My Orders</h1>
-              <p className="text-gray-600 mt-1">
+              <h1 className="font-display text-2xl font-semibold text-parchment">My Orders</h1>
+              <p className="text-stone/80 mt-1">
                 Track your order history and view past purchases
               </p>
             </div>
             <Link
               href="/"
-              className="text-teal-600 hover:text-teal-700 font-medium"
+              className="text-stone/80 hover:text-parchment font-medium transition-colors"
             >
               ← Continue Shopping
             </Link>
@@ -216,21 +216,21 @@ export default function OrdersPage() {
         <Suspense fallback={
           <div className="space-y-6">
             {[...Array(3)].map((_, i) => (
-              <div key={i} className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div key={i} className="bg-sand rounded-lg border border-stone/10 p-6">
                 <div className="animate-pulse">
                   <div className="flex justify-between items-start mb-4">
                     <div className="space-y-2">
-                      <Skeleton className="h-6 w-32" />
-                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-6 w-32 bg-stone/10" />
+                      <Skeleton className="h-4 w-24 bg-stone/10" />
                     </div>
                     <div className="text-right space-y-2">
-                      <Skeleton className="h-6 w-20" />
-                      <Skeleton className="h-4 w-16" />
+                      <Skeleton className="h-6 w-20 bg-stone/10" />
+                      <Skeleton className="h-4 w-16 bg-stone/10" />
                     </div>
                   </div>
                   <div className="space-y-3">
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full bg-stone/10" />
+                    <Skeleton className="h-12 w-full bg-stone/10" />
                   </div>
                 </div>
               </div>

@@ -45,22 +45,22 @@ function getStatusIcon(status: string) {
 function getStatusColor(status: string) {
   switch (status) {
     case 'pending':
-      return 'bg-yellow-100 text-yellow-800'
+      return 'bg-gold/10 text-gold border border-gold/20'
     case 'paid':
-      return 'bg-blue-100 text-blue-800'
+      return 'bg-sage/10 text-sage border border-sage/20'
     case 'shipped':
-      return 'bg-purple-100 text-purple-800'
+      return 'bg-terracotta/10 text-terracotta border border-terracotta/20'
     case 'delivered':
-      return 'bg-green-100 text-green-800'
+      return 'bg-umber/10 text-umber border border-umber/20'
     default:
-      return 'bg-gray-100 text-gray-800'
+      return 'bg-stone/10 text-stone border border-stone/20'
   }
 }
 
 function OrderItem({ item }: { item: any }) {
   return (
-    <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg">
-      <div className="w-16 h-16 bg-gray-200 rounded-md overflow-hidden flex-shrink-0">
+    <div className="flex items-center gap-4 p-4 bg-sand rounded-lg border border-stone/10">
+      <div className="w-16 h-16 bg-stone/5 rounded-md overflow-hidden flex-shrink-0">
         {item.product?.images?.[0] && (
           <img
             src={item.product.images[0]}
@@ -70,24 +70,24 @@ function OrderItem({ item }: { item: any }) {
         )}
       </div>
       <div className="flex-1 min-w-0">
-        <h4 className="font-medium text-gray-900 truncate">
+        <h4 className="font-medium text-ink truncate">
           {item.product?.title}
         </h4>
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-stone">
           by {item.product?.creator?.shop_name}
         </p>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-stone/60">
           Category: {item.product?.category}
         </p>
       </div>
       <div className="text-right">
-        <div className="font-medium text-gray-900">
+        <div className="font-medium text-ink">
           Tk {item.price} × {item.quantity}
         </div>
-        <div className="text-sm text-gray-600">
+        <div className="text-sm text-stone">
           Subtotal: Tk {item.price * item.quantity}
         </div>
-        <div className="text-xs text-gray-500">
+        <div className="text-xs text-stone/60">
           Commission: Tk {item.commission_amount}
         </div>
       </div>
@@ -110,21 +110,21 @@ function InvoiceView({ order }: { order: any }) {
     sum + item.commission_amount, 0) || 0
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-6 max-w-4xl mx-auto">
+    <div className="bg-parchment border border-stone/20 rounded-lg p-6 max-w-4xl mx-auto">
       {/* Invoice Header */}
-      <div className="text-center mb-8 pb-4 border-b border-gray-200">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Krafft Invoice</h1>
-        <p className="text-gray-600">Order #{order.id.slice(-8).toUpperCase()}</p>
+      <div className="text-center mb-8 pb-4 border-b border-stone/20">
+        <h1 className="font-display text-2xl font-bold text-ink mb-2">Krafft Invoice</h1>
+        <p className="text-stone">Order #{order.id.slice(-8).toUpperCase()}</p>
       </div>
 
       {/* Order Info */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         <div>
-          <h3 className="font-semibold text-gray-900 mb-2">Order Information</h3>
+          <h3 className="font-display font-semibold text-ink mb-2">Order Information</h3>
           <div className="space-y-1 text-sm">
-            <p><span className="font-medium">Order ID:</span> {order.id.slice(-8).toUpperCase()}</p>
-            <p><span className="font-medium">Date:</span> {orderDate}</p>
-            <p><span className="font-medium">Status:</span>
+            <p><span className="font-medium text-ink">Order ID:</span> <span className="text-stone">{order.id.slice(-8).toUpperCase()}</span></p>
+            <p><span className="font-medium text-ink">Date:</span> <span className="text-stone">{orderDate}</span></p>
+            <p><span className="font-medium text-ink">Status:</span>
               <Badge className={`ml-2 ${getStatusColor(order.status)}`}>
                 {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
               </Badge>
@@ -133,30 +133,30 @@ function InvoiceView({ order }: { order: any }) {
         </div>
 
         <div>
-          <h3 className="font-semibold text-gray-900 mb-2">Shipping Address</h3>
+          <h3 className="font-display font-semibold text-ink mb-2">Shipping Address</h3>
           <div className="space-y-1 text-sm">
-            <p className="font-medium">{order.shipping_name}</p>
-            <p>{order.shipping_address}</p>
-            <p>{order.shipping_city}</p>
-            <p>{order.shipping_phone}</p>
-            <p>{order.shipping_email}</p>
+            <p className="font-medium text-ink">{order.shipping_name}</p>
+            <p className="text-stone">{order.shipping_address}</p>
+            <p className="text-stone">{order.shipping_city}</p>
+            <p className="text-stone">{order.shipping_phone}</p>
+            <p className="text-stone">{order.shipping_email}</p>
           </div>
         </div>
       </div>
 
       {/* Order Items */}
       <div className="mb-8">
-        <h3 className="font-semibold text-gray-900 mb-4">Order Items</h3>
+        <h3 className="font-display font-semibold text-ink mb-4">Order Items</h3>
         <div className="space-y-3">
           {order.order_items?.map((item: any) => (
-            <div key={item.id} className="flex justify-between items-center py-2 border-b border-gray-100">
+            <div key={item.id} className="flex justify-between items-center py-2 border-b border-stone/10">
               <div className="flex-1">
-                <p className="font-medium">{item.product?.title}</p>
-                <p className="text-sm text-gray-600">by {item.product?.creator?.shop_name}</p>
+                <p className="font-medium text-ink">{item.product?.title}</p>
+                <p className="text-sm text-stone">by {item.product?.creator?.shop_name}</p>
               </div>
               <div className="text-right">
-                <p className="font-medium">Tk {item.price} × {item.quantity}</p>
-                <p className="text-sm text-gray-600">Tk {item.price * item.quantity}</p>
+                <p className="font-medium text-ink">Tk {item.price} × {item.quantity}</p>
+                <p className="text-sm text-stone">Tk {item.price * item.quantity}</p>
               </div>
             </div>
           ))}
@@ -164,26 +164,26 @@ function InvoiceView({ order }: { order: any }) {
       </div>
 
       {/* Order Summary */}
-      <div className="border-t border-gray-200 pt-4">
+      <div className="border-t border-stone/20 pt-4">
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
-            <span>Subtotal:</span>
-            <span>Tk {subtotal}</span>
+            <span className="text-ink">Subtotal:</span>
+            <span className="text-ink">Tk {subtotal}</span>
           </div>
-          <div className="flex justify-between text-sm text-gray-600">
+          <div className="flex justify-between text-sm text-stone">
             <span>Platform Fee (12%):</span>
             <span>Tk {totalCommission}</span>
           </div>
-          <div className="flex justify-between text-lg font-bold border-t border-gray-200 pt-2">
-            <span>Total Paid:</span>
-            <span>Tk {order.total_amount}</span>
+          <div className="flex justify-between text-lg font-bold border-t border-stone/20 pt-2">
+            <span className="text-ink">Total Paid:</span>
+            <span className="text-terracotta">Tk {order.total_amount}</span>
           </div>
         </div>
       </div>
 
       {/* Footer */}
-      <div className="text-center mt-8 pt-4 border-t border-gray-200">
-        <p className="text-sm text-gray-600">
+      <div className="text-center mt-8 pt-4 border-t border-stone/20">
+        <p className="text-sm text-stone">
           Thank you for shopping with Krafft! Support local creators.
         </p>
       </div>
@@ -195,10 +195,10 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   // Check if Supabase is configured
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-parchment flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Database not configured</h2>
-          <p className="text-gray-600">
+          <h2 className="font-display text-xl font-semibold text-ink mb-2">Database not configured</h2>
+          <p className="text-stone">
             Please configure your Supabase credentials to view order details.
           </p>
         </div>
@@ -226,25 +226,25 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
       sum + item.commission_amount, 0) || 0
 
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-parchment">
         {/* Header */}
-        <header className="bg-white shadow-sm border-b border-gray-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <header className="bg-ink text-parchment shadow-sm border-b border-stone/20">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <Link
                   href="/orders"
-                  className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
+                  className="flex items-center gap-2 text-stone/80 hover:text-parchment transition-colors"
                 >
                   <ArrowLeft className="w-5 h-5" />
                   Back to Orders
                 </Link>
-                <div className="h-6 w-px bg-gray-300" />
+                <div className="h-6 w-px bg-stone/30" />
                 <div>
-                  <h1 className="text-2xl font-bold text-gray-900">
+                  <h1 className="font-display text-2xl font-semibold text-parchment">
                     Order #{order.id.slice(-8).toUpperCase()}
                   </h1>
-                  <p className="text-gray-600 mt-1">
+                  <p className="text-stone/80 mt-1">
                     Placed on {orderDate}
                   </p>
                 </div>
@@ -256,7 +256,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                     {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
                   </div>
                 </Badge>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className="border-stone/30 text-stone/80 hover:text-parchment hover:border-stone/50">
                   <Download className="w-4 h-4 mr-2" />
                   Download Invoice
                 </Button>
@@ -266,13 +266,13 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
         </header>
 
         {/* Order Details */}
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Main Content */}
             <div className="lg:col-span-2 space-y-8">
               {/* Order Items */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                <h2 className="text-xl font-semibold text-gray-900 mb-6">Order Items</h2>
+              <div className="bg-sand rounded-lg border border-stone/10 p-6">
+                <h2 className="font-display text-xl font-semibold text-ink mb-6">Order Items</h2>
                 <div className="space-y-4">
                   {order.order_items?.map((item: any) => (
                     <OrderItem key={item.id} item={item} />
@@ -281,10 +281,10 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
               </div>
 
               {/* Invoice Preview */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="bg-sand rounded-lg border border-stone/10 p-6">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-xl font-semibold text-gray-900">Invoice</h2>
-                  <Button variant="outline" size="sm">
+                  <h2 className="font-display text-xl font-semibold text-ink">Invoice</h2>
+                  <Button variant="outline" size="sm" className="border-stone/30 text-stone hover:text-ink hover:border-stone/50">
                     <FileText className="w-4 h-4 mr-2" />
                     View Full Invoice
                   </Button>
@@ -296,8 +296,8 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
             {/* Sidebar */}
             <div className="space-y-6">
               {/* Order Summary */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h3>
+              <div className="bg-sand rounded-lg border border-stone/10 p-6">
+                <h3 className="font-display text-lg font-semibold text-ink mb-4">Order Summary</h3>
                 <div className="space-y-3">
                   <div className="flex justify-between">
                     <span className="text-gray-600">Subtotal:</span>
