@@ -158,7 +158,7 @@ git pull origin main
 ### Rule 06: Use Arman's UI Components
 ```tsx
 // ✓ Good: Import from Arman's components
-import { Button } from '@/components/ui/Button'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/Input'
 
 // ❌ Bad: Build your own Button

@@ -1,4 +1,3 @@
-// src/lib/supabase.ts
 import { createClient, SupabaseClient, User } from '@supabase/supabase-js'
 import { Database } from '@/types/database'
 
@@ -10,7 +9,7 @@ function getSupabaseClient(): SupabaseClient<Database> {
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
     if (!supabaseUrl || !supabaseAnonKey) {
-      throw new Error('Supabase environment variables not configured')
+      throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local')
     }
 
     supabaseClient = createClient<Database>(supabaseUrl, supabaseAnonKey)
@@ -19,7 +18,12 @@ function getSupabaseClient(): SupabaseClient<Database> {
   return supabaseClient
 }
 
-// Helper functions for common queries
+// Lazy getter — only throws if you actually call it without env vars set.
+// Do NOT call getSupabaseClient() at module level (it runs during next build).
+export function getSupabase(): SupabaseClient<Database> {
+  return getSupabaseClient()
+}
+
 export async function getProducts() {
   const supabase = getSupabaseClient()
 
@@ -42,7 +46,6 @@ export async function getProducts() {
 
   if (error) throw error
 
-  // Transform the data to match our Product interface
   return data?.map(product => ({
     ...product,
     creator: Array.isArray(product.creator) ? product.creator[0] : product.creator
@@ -68,7 +71,6 @@ export async function getProduct(id: string) {
 
   if (error) throw error
 
-  // Transform the data to match our interface
   return {
     ...data,
     creator: Array.isArray(data.creator) ? data.creator[0] : data.creator
@@ -197,30 +199,29 @@ export async function getOrderById(orderId: string) {
   return data
 }
 
-export const supabase = getSupabaseClient()
-
-export async function getCurrentUser() {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+export async function getCurrentUser(): Promise<User | null> {
+  const supabase = getSupabaseClient()
+  const { data: { user } } = await supabase.auth.getUser()
   return user
 }
 
 export async function getCurrentProfile() {
+  const supabase = getSupabaseClient()
   const user = await getCurrentUser()
   if (!user) return null
 
-  const { data: profile, error } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single()
 
-  if (error) {
-    console.error('Error fetching profile:', error)
-    return null
-  }
-
+  if (error) { console.error('Error fetching profile:', error); return null }
   return profile
 }
 
 export async function getCurrentCreatorProfile() {
+  const supabase = getSupabaseClient()
   const user = await getCurrentUser()
   if (!user) return null
 
@@ -230,11 +231,7 @@ export async function getCurrentCreatorProfile() {
     .eq('user_id', user.id)
     .single()
 
-  if (error) {
-    console.error('Error fetching creator profile:', error)
-    return null
-  }
-
+  if (error) { console.error('Error fetching creator profile:', error); return null }
   return creatorProfile
 }
 
@@ -254,6 +251,8 @@ export async function signUpUser(
   fullName: string,
   role: 'buyer' | 'creator' = 'buyer'
 ) {
+  const supabase = getSupabaseClient()
+
   const { data: authData, error: authError } = await supabase.auth.signUp({
     email,
     password,
@@ -262,13 +261,8 @@ export async function signUpUser(
     },
   })
 
-  if (authError) {
-    throw new Error(`Signup failed: ${authError.message}`)
-  }
-
-  if (!authData.user?.id) {
-    throw new Error('Signup failed: No user ID returned')
-  }
+  if (authError) throw new Error(`Signup failed: ${authError.message}`)
+  if (!authData.user?.id) throw new Error('Signup failed: No user ID returned')
 
   const { error: profileError } = await supabase.from('profiles').insert({
     id: authData.user.id,
@@ -277,51 +271,35 @@ export async function signUpUser(
     role,
   })
 
-  if (profileError) {
-    throw new Error(`Profile creation failed: ${profileError.message}`)
-  }
-
+  if (profileError) throw new Error(`Profile creation failed: ${profileError.message}`)
   return authData.user
 }
 
 export async function loginUser(email: string, password: string) {
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  })
-
-  if (error) {
-    throw new Error(`Login failed: ${error.message}`)
-  }
-
+  const supabase = getSupabaseClient()
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) throw new Error(`Login failed: ${error.message}`)
   return data
 }
 
 export async function logoutUser() {
+  const supabase = getSupabaseClient()
   const { error } = await supabase.auth.signOut()
-  if (error) {
-    throw new Error(`Logout failed: ${error.message}`)
-  }
+  if (error) throw new Error(`Logout failed: ${error.message}`)
 }
 
 export async function resetPassword(email: string) {
+  const supabase = getSupabaseClient()
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/reset-password`,
   })
-
-  if (error) {
-    throw new Error(`Password reset failed: ${error.message}`)
-  }
+  if (error) throw new Error(`Password reset failed: ${error.message}`)
 }
 
 export async function updatePassword(newPassword: string) {
-  const { error } = await supabase.auth.updateUser({
-    password: newPassword,
-  })
-
-  if (error) {
-    throw new Error(`Password update failed: ${error.message}`)
-  }
+  const supabase = getSupabaseClient()
+  const { error } = await supabase.auth.updateUser({ password: newPassword })
+  if (error) throw new Error(`Password update failed: ${error.message}`)
 }
 
 export async function createCreatorProfile(
@@ -332,10 +310,9 @@ export async function createCreatorProfile(
   bkashNumber?: string,
   bankAccount?: string
 ) {
+  const supabase = getSupabaseClient()
   const user = await getCurrentUser()
-  if (!user) {
-    throw new Error('User not authenticated')
-  }
+  if (!user) throw new Error('User not authenticated')
 
   const { data, error } = await supabase.from('creator_profiles').insert({
     user_id: user.id,
@@ -347,37 +324,42 @@ export async function createCreatorProfile(
     bank_account: bankAccount,
   })
 
-  if (error) {
-    throw new Error(`Creator profile creation failed: ${error.message}`)
-  }
+  if (error) throw new Error(`Creator profile creation failed: ${error.message}`)
 
-  const { error: updateRoleError } = await supabase.from('profiles').update({ role: 'creator' }).eq('id', user.id)
-  if (updateRoleError) {
-    throw new Error(`Profile role update failed: ${updateRoleError.message}`)
-  }
+  const { error: updateRoleError } = await supabase
+    .from('profiles')
+    .update({ role: 'creator' })
+    .eq('id', user.id)
 
+  if (updateRoleError) throw new Error(`Profile role update failed: ${updateRoleError.message}`)
   return data
 }
 
 export async function isUsernameAvailable(username: string): Promise<boolean> {
-  const { data, error } = await supabase.from('creator_profiles').select('id').eq('username', username).limit(1)
+  const supabase = getSupabaseClient()
+  const { data, error } = await supabase
+    .from('creator_profiles')
+    .select('id')
+    .eq('username', username)
+    .limit(1)
 
-  if (error) {
-    console.error('Error checking username:', error)
-    return false
-  }
-
+  if (error) { console.error('Error checking username:', error); return false }
   return data.length === 0
 }
 
 export function onAuthStateChange(callback: (user: User | null) => void) {
-  const {
-    data: { subscription },
-  } = supabase.auth.onAuthStateChange((_event, session) => {
+  const supabase = getSupabaseClient()
+  const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
     callback(session?.user || null)
   })
-
   return subscription
 }
+
+// Named export for direct use (lazy — only instantiates when called)
+export const supabase = new Proxy({} as SupabaseClient<Database>, {
+  get(_target, prop) {
+    return (getSupabaseClient() as any)[prop]
+  }
+})
 
 export default supabase

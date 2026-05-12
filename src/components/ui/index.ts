@@ -1,4 +1,4 @@
-// Shadcn UI Components
+// Shadcn UI Components (these are the primary exports)
 export * from './accordion'
 export * from './alert-dialog'
 export * from './alert'
@@ -45,20 +45,12 @@ export * from './toggle-group'
 export * from './toggle'
 export * from './tooltip'
 
-// Utility Components
+// Utility hooks & functions
 export * from './utils'
 export * from './use-mobile'
 
-// Custom Components
+// Custom non-shadcn components
 export { default as FileUpload } from './FileUpload'
 export { default as Modal } from './Modal'
 export { default as Spinner } from './Spinner'
 export { ImageWithFallback } from './ImageWithFallback'
-
-// Custom Button and Input variants (for backward compatibility)
-export { default as CustomButton } from './Button'
-export { default as CustomInput } from './Input'
-export { default as CustomBadge } from './Badge'
-export { default as CustomSelect } from './Select'
-export { default as CustomSkeleton } from './Skeleton'
-export { default as CustomTextarea } from './Textarea'

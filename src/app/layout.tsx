@@ -1,4 +1,4 @@
-import '../styles/globals.css'
+import '@/styles/globals.css'
 import { CartProvider } from '@/context/CartContext'
 import { Cormorant_Garamond, Outfit } from 'next/font/google'
 
