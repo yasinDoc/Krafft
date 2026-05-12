@@ -476,10 +476,10 @@ git reset --hard <commit-hash>  # Go back to that commit
 Built with ❤️ for creators in Bangladesh.
 
 **Contributors:**
-- Yasin — Lead, Auth & Payments
+- Yasin — Lead, Auth & Payments, Design System & UI
 - Inan — Creator Experience
 - Jarif — Buyer Experience
-- Arman — Design System & UI
+- Arman — Design System & UI(Assistant)
 
 ---
 
