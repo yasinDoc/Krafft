@@ -129,7 +129,19 @@ export default function BuyerHomepage() {
                   Shop Now
                 </Link>
                 <Link
-                  href="/sell"
+                  href="/login"
+                  className="border border-stone/30 text-stone/80 hover:text-parchment hover:border-stone/50 font-semibold py-4 px-8 rounded-lg transition-colors text-center"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/signup"
+                  className="bg-sand text-ink hover:bg-parchment font-semibold py-4 px-8 rounded-lg transition-colors text-center"
+                >
+                  Create account
+                </Link>
+                <Link
+                  href="/creator/onboarding"
                   className="border border-stone/30 text-stone/80 hover:text-parchment hover:border-stone/50 font-semibold py-4 px-8 rounded-lg transition-colors text-center"
                 >
                   Sell on Krafft
