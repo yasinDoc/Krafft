@@ -2,7 +2,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { getOrderById } from '@/lib/supabase'
-import { Badge } from '@/components/ui'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui'
 import {
   Calendar,
@@ -22,9 +22,9 @@ import {
 export const dynamic = 'force-dynamic'
 
 interface OrderDetailPageProps {
-  params: {
+  params: Promise<{
     id: string
-  }
+  }>
 }
 
 function getStatusIcon(status: string) {
@@ -192,6 +192,8 @@ function InvoiceView({ order }: { order: any }) {
 }
 
 export default async function OrderDetailPage({ params }: OrderDetailPageProps) {
+  const { id } = await params
+
   // Check if Supabase is configured
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     return (
@@ -207,7 +209,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   }
 
   try {
-    const order = await getOrderById(params.id)
+    const order = await getOrderById(id)
 
     // TODO: Add authentication check to ensure user can only view their own orders
     // For now, we'll allow viewing any order

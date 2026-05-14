@@ -3,10 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Label } from '@/components/ui/label'
-import { getCurrentProfile, loginUser } from '@/lib/supabase'
+import { Button, Input, Label } from '@/components/ui'
+import { getCurrentProfile, loginUser } from '@/lib/supabase-client'
 
 export default function LoginPage() {
   const router = useRouter()

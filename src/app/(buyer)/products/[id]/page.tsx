@@ -1,21 +1,21 @@
 'use client'
 
 import { useState } from 'react'
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Badge } from '@/components/ui/Badge'
-import Modal from '@/components/ui/Modal'
-import { Skeleton } from '@/components/ui/Skeleton'
-import Spinner from '@/components/ui/Spinner'
+import { Badge } from '@/components/ui/badge'
 import {
+  Button,
+  FileUpload,
+  Input,
+  Modal,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/Select'
-import { Textarea } from '@/components/ui/Textarea'
-import FileUpload from '@/components/ui/FileUpload'
+  Skeleton,
+  Spinner,
+  Textarea,
+} from '@/components/ui'
 
 export default function ComponentsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)

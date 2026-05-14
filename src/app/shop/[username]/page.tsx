@@ -4,18 +4,20 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { getCreatorByUsername, getCreatorProducts } from '@/lib/supabase'
 import ProductCard from '@/components/products/ProductCard'
-import { Badge } from '@/components/ui'
+import { Badge } from '@/components/ui/badge'
 import { MapPin, Calendar, Package } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
 interface CreatorShopPageProps {
-  params: {
+  params: Promise<{
     username: string
-  }
+  }>
 }
 
 export async function generateMetadata({ params }: CreatorShopPageProps) {
+  const { username } = await params
+
   // Check if Supabase is configured
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     return {
@@ -25,7 +27,7 @@ export async function generateMetadata({ params }: CreatorShopPageProps) {
   }
 
   try {
-    const creator = await getCreatorByUsername(params.username)
+    const creator = await getCreatorByUsername(username)
 
     return {
       title: `${creator.shop_name} - Krafft`,
@@ -45,6 +47,8 @@ export async function generateMetadata({ params }: CreatorShopPageProps) {
 }
 
 export default async function CreatorShopPage({ params }: CreatorShopPageProps) {
+  const { username } = await params
+
   // Check if Supabase is configured
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     return (
@@ -60,10 +64,8 @@ export default async function CreatorShopPage({ params }: CreatorShopPageProps) 
   }
 
   try {
-    const [creator, products] = await Promise.all([
-      getCreatorByUsername(params.username),
-      getCreatorProducts(await getCreatorByUsername(params.username).then(c => c.id))
-    ])
+    const creator = await getCreatorByUsername(username)
+    const products = await getCreatorProducts(creator.id)
 
     return (
       <div className="min-h-screen bg-gray-50">

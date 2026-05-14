@@ -2,7 +2,7 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { getBuyerOrders } from '@/lib/supabase'
-import { Badge } from '@/components/ui'
+import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui'
 import { Calendar, Package, CreditCard, Truck, CheckCircle, Clock } from 'lucide-react'
 
