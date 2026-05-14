@@ -4,6 +4,7 @@ import { createClient, SupabaseClient, User } from "@supabase/supabase-js";
 import { Database } from "@/types/database";
 
 type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
+type ProfileInsert = Database["public"]["Tables"]["profiles"]["Insert"];
 
 let supabaseClient: SupabaseClient<Database> | null = null;
 
@@ -66,12 +67,16 @@ export async function signUpUser(
   if (authError) throw new Error(`Signup failed: ${authError.message}`);
   if (!authData.user?.id) throw new Error("Signup failed: No user ID returned");
 
-  const { error: profileError } = await supabase.from("profiles").insert({
+  const profilePayload: ProfileInsert = {
     id: authData.user.id,
     email,
     full_name: fullName,
     role,
-  });
+  };
+
+  const { error: profileError } = await (supabase as any)
+    .from("profiles")
+    .insert([profilePayload]);
 
   if (profileError) throw new Error(`Profile creation failed: ${profileError.message}`);
   return authData.user;

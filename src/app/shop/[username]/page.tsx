@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: CreatorShopPageProps) {
   }
 
   try {
-    const creator = await getCreatorByUsername(username)
+    const creator = (await getCreatorByUsername(username)) as any
 
     return {
       title: `${creator.shop_name} - Krafft`,
@@ -64,8 +64,8 @@ export default async function CreatorShopPage({ params }: CreatorShopPageProps) 
   }
 
   try {
-    const creator = await getCreatorByUsername(username)
-    const products = await getCreatorProducts(creator.id)
+    const creator = (await getCreatorByUsername(username)) as any
+    const products = (await getCreatorProducts(creator.id)) as any[]
 
     return (
       <div className="min-h-screen bg-gray-50">

@@ -209,7 +209,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   }
 
   try {
-    const order = await getOrderById(id)
+    const order = (await getOrderById(id)) as any
 
     // TODO: Add authentication check to ensure user can only view their own orders
     // For now, we'll allow viewing any order

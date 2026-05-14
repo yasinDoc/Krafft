@@ -1,6 +1,80 @@
 import { createClient, SupabaseClient, User } from '@supabase/supabase-js'
 import { Database } from '@/types/database'
 
+type ProfileRow = Database['public']['Tables']['profiles']['Row']
+type ProfileInsert = Database['public']['Tables']['profiles']['Insert']
+type CreatorProfileRow = Database['public']['Tables']['creator_profiles']['Row']
+type CreatorProfileInsert = Database['public']['Tables']['creator_profiles']['Insert']
+type OrderStatus = Database['public']['Tables']['orders']['Row']['status']
+
+type OrderItemDetail = {
+  id: string
+  quantity: number
+  price: number
+  commission_amount: number
+  creator_payout: number
+  product: {
+    id: string
+    title: string
+    description: string | null
+    images: string[]
+    category: Database['public']['Tables']['products']['Row']['category']
+    creator: {
+      username: string
+      shop_name: string
+      bio: string | null
+      location: string | null
+    }
+  } | null
+}
+
+type OrderDetail = {
+  id: string
+  status: OrderStatus
+  total_amount: number
+  created_at: string
+  buyer_id: string
+  shipping_name?: string | null
+  shipping_email?: string | null
+  shipping_phone?: string | null
+  shipping_address?: string | null
+  shipping_city?: string | null
+  order_items: OrderItemDetail[]
+}
+
+type ProductRow = {
+  id: string
+  title: string
+  price: number
+  images: string[]
+  category: Database['public']['Tables']['products']['Row']['category']
+  status: Database['public']['Tables']['products']['Row']['status']
+  creator: {
+    username: string
+    shop_name: string
+  } | null
+}
+
+type ProductDetailRow = {
+  id: string
+  creator_id: string
+  title: string
+  description: string | null
+  price: number
+  category: Database['public']['Tables']['products']['Row']['category']
+  images: string[]
+  stock: number
+  status: Database['public']['Tables']['products']['Row']['status']
+  created_at: string
+  updated_at: string
+  creator: {
+    username: string
+    shop_name: string
+    bio: string | null
+    location: string | null
+  } | null
+}
+
 let supabaseClient: SupabaseClient<Database> | null = null
 
 function getSupabaseClient(): SupabaseClient<Database> {
@@ -18,13 +92,11 @@ function getSupabaseClient(): SupabaseClient<Database> {
   return supabaseClient
 }
 
-// Lazy getter — only throws if you actually call it without env vars set.
-// Do NOT call getSupabaseClient() at module level (it runs during next build).
 export function getSupabase(): SupabaseClient<Database> {
   return getSupabaseClient()
 }
 
-export async function getProducts() {
+export async function getProducts(): Promise<ProductRow[]> {
   const supabase = getSupabaseClient()
 
   const { data, error } = await supabase
@@ -46,13 +118,30 @@ export async function getProducts() {
 
   if (error) throw error
 
-  return data?.map(product => ({
-    ...product,
-    creator: Array.isArray(product.creator) ? product.creator[0] : product.creator
-  })) || []
+  return (data ?? []).map(product => {
+    const raw = product as unknown as {
+      id: string
+      title: string
+      price: number
+      images: string[]
+      category: ProductRow['category']
+      status: ProductRow['status']
+      creator: ProductRow['creator'] | ProductRow['creator'][]
+    }
+    const creator = Array.isArray(raw.creator) ? raw.creator[0] ?? null : raw.creator
+    return {
+      id: raw.id,
+      title: raw.title,
+      price: raw.price,
+      images: raw.images,
+      category: raw.category,
+      status: raw.status,
+      creator,
+    }
+  })
 }
 
-export async function getProduct(id: string) {
+export async function getProduct(id: string): Promise<ProductDetailRow> {
   const supabase = getSupabaseClient()
 
   const { data, error } = await supabase
@@ -71,9 +160,36 @@ export async function getProduct(id: string) {
 
   if (error) throw error
 
+  const raw = data as unknown as {
+    id: string
+    creator_id: string
+    title: string
+    description: string | null
+    price: number
+    category: ProductDetailRow['category']
+    images: string[]
+    stock: number
+    status: ProductDetailRow['status']
+    created_at: string
+    updated_at: string
+    creator: ProductDetailRow['creator'] | ProductDetailRow['creator'][]
+  }
+
+  const creator = Array.isArray(raw.creator) ? raw.creator[0] ?? null : raw.creator
+
   return {
-    ...data,
-    creator: Array.isArray(data.creator) ? data.creator[0] : data.creator
+    id: raw.id,
+    creator_id: raw.creator_id,
+    title: raw.title,
+    description: raw.description,
+    price: raw.price,
+    category: raw.category,
+    images: raw.images,
+    stock: raw.stock,
+    status: raw.status,
+    created_at: raw.created_at,
+    updated_at: raw.updated_at,
+    creator,
   }
 }
 
@@ -155,7 +271,7 @@ export async function getBuyerOrders(buyerId: string) {
   return data
 }
 
-export async function getOrderById(orderId: string) {
+export async function getOrderById(orderId: string): Promise<OrderDetail> {
   const supabase = getSupabaseClient()
 
   const { data, error } = await supabase
@@ -196,7 +312,7 @@ export async function getOrderById(orderId: string) {
     .single()
 
   if (error) throw error
-  return data
+  return data as unknown as OrderDetail
 }
 
 export async function getCurrentUser(): Promise<User | null> {
@@ -205,7 +321,7 @@ export async function getCurrentUser(): Promise<User | null> {
   return user
 }
 
-export async function getCurrentProfile() {
+export async function getCurrentProfile(): Promise<ProfileRow | null> {
   const supabase = getSupabaseClient()
   const user = await getCurrentUser()
   if (!user) return null
@@ -220,7 +336,7 @@ export async function getCurrentProfile() {
   return profile
 }
 
-export async function getCurrentCreatorProfile() {
+export async function getCurrentCreatorProfile(): Promise<CreatorProfileRow | null> {
   const supabase = getSupabaseClient()
   const user = await getCurrentUser()
   if (!user) return null
@@ -264,12 +380,16 @@ export async function signUpUser(
   if (authError) throw new Error(`Signup failed: ${authError.message}`)
   if (!authData.user?.id) throw new Error('Signup failed: No user ID returned')
 
-  const { error: profileError } = await supabase.from('profiles').insert({
+  const profilePayload: ProfileInsert = {
     id: authData.user.id,
     email,
     full_name: fullName,
     role,
-  })
+  }
+const { error: profileError } = await (supabase as any)
+  .from('profiles')
+  .insert([profilePayload])
+
 
   if (profileError) throw new Error(`Profile creation failed: ${profileError.message}`)
   return authData.user
@@ -314,7 +434,7 @@ export async function createCreatorProfile(
   const user = await getCurrentUser()
   if (!user) throw new Error('User not authenticated')
 
-  const { data, error } = await supabase.from('creator_profiles').insert({
+  const creatorPayload: CreatorProfileInsert = {
     user_id: user.id,
     shop_name: shopName,
     username,
@@ -322,17 +442,20 @@ export async function createCreatorProfile(
     location,
     bkash_number: bkashNumber,
     bank_account: bankAccount,
-  })
+  }
+const { data: creatorData, error: creatorError } = await (supabase as any)
+    .from('creator_profiles')
+    .insert([creatorPayload])
 
-  if (error) throw new Error(`Creator profile creation failed: ${error.message}`)
+  if (creatorError) throw new Error(`Creator profile creation failed: ${creatorError.message}`)
 
-  const { error: updateRoleError } = await supabase
+  const { error: updateRoleError } = await (supabase as any)
     .from('profiles')
     .update({ role: 'creator' })
     .eq('id', user.id)
 
   if (updateRoleError) throw new Error(`Profile role update failed: ${updateRoleError.message}`)
-  return data
+  return creatorData
 }
 
 export async function isUsernameAvailable(username: string): Promise<boolean> {
@@ -355,7 +478,6 @@ export function onAuthStateChange(callback: (user: User | null) => void) {
   return subscription
 }
 
-// Named export for direct use (lazy — only instantiates when called)
 export const supabase = new Proxy({} as SupabaseClient<Database>, {
   get(_target, prop) {
     return (getSupabaseClient() as any)[prop]

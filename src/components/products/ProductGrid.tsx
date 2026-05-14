@@ -80,7 +80,7 @@ export default function ProductGrid({ products, isLoading = false }: ProductGrid
           {categories.map((category) => (
             <Button
               key={category.value}
-              variant={selectedCategory === category.value ? 'primary' : 'outline'}
+              variant={selectedCategory === category.value ? 'default' : 'outline'}
               size="sm"
               onClick={() => setSelectedCategory(category.value)}
               className="whitespace-nowrap"

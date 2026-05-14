@@ -148,7 +148,7 @@ async function OrdersList() {
 
   try {
     // TODO: Replace with actual buyer ID from authentication
-    const orders = await getBuyerOrders(MOCK_BUYER_ID)
+    const orders = (await getBuyerOrders(MOCK_BUYER_ID)) as any[]
 
     if (!orders || orders.length === 0) {
       return (
