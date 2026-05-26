@@ -18,6 +18,7 @@
     "incremental": true,
     "module": "esnext",
     "jsx": "preserve",
+    "baseUrl": ".",
     "paths": {
       "@/*": [
         "./src/*"
