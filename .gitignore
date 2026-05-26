@@ -39,3 +39,4 @@ build/
 # Misc
 .env*.local
 supabase/migrations/
+.vercel
