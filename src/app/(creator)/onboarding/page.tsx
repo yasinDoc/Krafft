@@ -3,7 +3,7 @@
 import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Button from '../../../components/ui/Button'
+import Button from '../../../components/ui/button'
 import { isValidCreatorUsername, normalizeCreatorUsername } from '../../../lib/creator'
 
 export default function CreatorOnboardingPage() {

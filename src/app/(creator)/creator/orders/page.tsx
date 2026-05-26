@@ -1,8 +1,8 @@
 "use client"
 
 import { useEffect, useState } from 'react'
-import { supabase } from '../../../lib/supabase'
-import { loadCreatorOrders } from '../../../lib/creator-dashboard'
+import { supabase } from '../../../../lib/supabase'
+import { loadCreatorOrders } from '../../../../lib/creator-dashboard'
 
 type OrderRow = {
   orderId: string
