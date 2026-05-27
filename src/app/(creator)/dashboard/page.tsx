@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ArrowRight, BarChart3, Package, ShoppingBag, Sparkles } from 'lucide-react'
-import Button from '../../../components/ui/button'
+import { Button } from '../../../components/ui/button'
 import { supabase } from '../../../lib/supabase'
 import { loadCreatorDashboard } from '../../../lib/creator-dashboard'
 

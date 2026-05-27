@@ -139,8 +139,10 @@ export async function loadCreatorDashboard(userId: string): Promise<CreatorDashb
     .filter((payout) => payout.status === 'pending')
     .reduce((total, payout) => total + (payout.amount ?? 0), 0)
 
+  const profileData = profileResult.data as CreatorProfileRow | null
+
   return {
-    shopName: profileResult.data?.shop_name ?? 'Your shop',
+    shopName: profileData?.shop_name ?? 'Your shop',
     totalProducts: products.length,
     ordersThisMonth: monthlyOrderIds.size,
     earnings,

@@ -45,10 +45,12 @@ export async function saveCreatorProduct(values: ProductFormValues, productId?: 
     stock: toNumber(values.stock),
     status: values.status,
     images: values.images,
-  }
+  } as any
+
+  const supabaseAny = supabase as any
 
   if (productId) {
-    const { data, error } = await supabase.from('products').update(payload).eq('id', productId).select('id').single()
+    const { data, error } = await supabaseAny.from('products').update(payload).eq('id', productId).select('id').single()
 
     if (error) {
       throw error
@@ -57,7 +59,7 @@ export async function saveCreatorProduct(values: ProductFormValues, productId?: 
     return data
   }
 
-  const { data, error } = await supabase.from('products').insert(payload).select('id').single()
+  const { data, error } = await supabaseAny.from('products').insert(payload).select('id').single()
 
   if (error) {
     throw error
