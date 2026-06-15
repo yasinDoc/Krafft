@@ -3,14 +3,14 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ArrowRight, BarChart3, Package, ShoppingBag, Sparkles } from 'lucide-react'
-import Button from '../../../components/ui/button'
+import { Button } from '../../../components/ui/button'
 import { supabase } from '../../../lib/supabase'
 import { loadCreatorDashboard } from '../../../lib/creator-dashboard'
 
 const quickLinks = [
-  { title: 'Upload product', href: '/creator/products/new', description: 'Add a new listing, set stock, and publish it.' },
+  { title: 'Upload product', href: '/products/new', description: 'Add a new listing, set stock, and publish it.' },
   { title: 'View orders', href: '/creator/orders', description: 'Track what sold and what still needs packing.' },
-  { title: 'Check earnings', href: '/creator/dashboard#earnings', description: 'Review your payout total and platform fee.' },
+  { title: 'Check earnings', href: '/earnings', description: 'Review your payout total and platform fee.' },
 ]
 
 type DashboardState = {
