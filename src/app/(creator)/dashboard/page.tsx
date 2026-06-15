@@ -8,9 +8,9 @@ import { supabase } from '../../../lib/supabase'
 import { loadCreatorDashboard } from '../../../lib/creator-dashboard'
 
 const quickLinks = [
-  { title: 'Upload product', href: '/creator/products/new', description: 'Add a new listing, set stock, and publish it.' },
-  { title: 'View orders', href: '/creator/orders', description: 'Track what sold and what still needs packing.' },
-  { title: 'Check earnings', href: '/creator/dashboard#earnings', description: 'Review your payout total and platform fee.' },
+  { title: 'Upload product', href: '/products/new', description: 'Add a new listing, set stock, and publish it.' },
+  { title: 'View orders', href: '/orders', description: 'Track what sold and what still needs packing.' },
+  { title: 'Check earnings', href: '/earnings', description: 'Review your payout total and platform fee.' },
 ]
 
 type DashboardState = {
