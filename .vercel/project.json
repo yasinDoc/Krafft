@@ -1,0 +1,16 @@
+{
+  "projectId": "prj_PHCj0ac1thN8RXEv2WZP9LZrvZAE",
+  "orgId": "team_OWuWXncgdJjh37FDGIAJYt7n",
+  "projectName": "krafft",
+  "settings": {
+    "createdAt": 1778799541744,
+    "framework": null,
+    "devCommand": null,
+    "installCommand": null,
+    "buildCommand": null,
+    "outputDirectory": null,
+    "rootDirectory": "src",
+    "directoryListing": false,
+    "nodeVersion": "24.x"
+  }
+}
