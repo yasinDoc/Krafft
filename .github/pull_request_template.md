@@ -31,6 +31,8 @@
 Closes #(issue number)
 
 ## ✅ Checklist
+- [ ] `npm run check` passes (typecheck, lint, unit + database tests)
+- [ ] Schema changes are a new file in `supabase/migrations/` (never edit an applied migration) with tests in `tests/db/`
 - [ ] Code follows project style guidelines
 - [ ] Self-reviewed code before submitting
 - [ ] Comments added for complex logic

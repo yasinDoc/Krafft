@@ -1,0 +1,91 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
+import { getViewer } from '@/lib/auth'
+import { sendCreatorStatusEmail } from '@/lib/email'
+import { userMessage, type ActionState } from '@/lib/errors'
+import { createClient } from '@/lib/supabase/server'
+import { creatorReviewSchema, fieldErrors, payoutSchema } from '@/lib/validation'
+
+/** Every admin action re-checks the role; RLS enforces it again in the database. */
+async function admin() {
+  const viewer = await getViewer()
+  if (viewer?.profile.role !== 'admin') throw new Error('Forbidden')
+  return { viewer, supabase: await createClient() }
+}
+
+export async function reviewCreator(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await admin()
+  const parsed = creatorReviewSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) return { ok: false, error: 'Please check the form.', fields: fieldErrors(parsed.error) }
+  const { creatorId, status, commissionRate, note } = parsed.data
+
+  const { data: before } = await supabase.from('creator_profiles').select('status').eq('user_id', creatorId).single()
+  const { error } = await supabase
+    .from('creator_profiles')
+    .update({ status, commission_rate: commissionRate, review_note: note ?? null })
+    .eq('user_id', creatorId)
+  if (error) return { ok: false, error: userMessage(error) }
+
+  if (before?.status !== status) await sendCreatorStatusEmail(creatorId, status, note ?? null)
+  revalidatePath('/admin/creators')
+  revalidatePath('/', 'layout')
+  return { ok: true, message: 'Saved.' }
+}
+
+export async function adminSetProductStatus(productId: string, status: 'archived' | 'paused'): Promise<ActionState> {
+  const { supabase } = await admin()
+  if (!z.uuid().safeParse(productId).success) return { ok: false, error: 'Not found.' }
+  const { error } = await supabase.from('products').update({ status }).eq('id', productId)
+  if (error) return { ok: false, error: userMessage(error) }
+  revalidatePath('/admin/products')
+  revalidatePath(`/products/${productId}`)
+  return { ok: true, message: status === 'archived' ? 'Product removed from the marketplace.' : 'Product paused.' }
+}
+
+export async function adminCancelOrder(orderId: string): Promise<ActionState> {
+  const { supabase } = await admin()
+  if (!z.uuid().safeParse(orderId).success) return { ok: false, error: 'Not found.' }
+  const { error } = await supabase.rpc('cancel_order', { p_order: orderId })
+  if (error) return { ok: false, error: userMessage(error) }
+  revalidatePath('/admin/orders')
+  return { ok: true, message: 'Order cancelled. If it was paid online, issue the refund in the SSLCommerz merchant panel.' }
+}
+
+export async function adminMarkDelivered(itemId: string): Promise<ActionState> {
+  const { supabase } = await admin()
+  if (!z.uuid().safeParse(itemId).success) return { ok: false, error: 'Not found.' }
+  const { error } = await supabase.rpc('update_fulfillment', { p_item: itemId, p_status: 'delivered' })
+  if (error) return { ok: false, error: userMessage(error) }
+  revalidatePath('/admin/orders')
+  return { ok: true, message: 'Marked as delivered.' }
+}
+
+export async function recordPayout(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, viewer } = await admin()
+  const parsed = payoutSchema.safeParse(Object.fromEntries(formData))
+  if (!parsed.success) return { ok: false, error: 'Please check the form.', fields: fieldErrors(parsed.error) }
+  const p = parsed.data
+
+  const { data: balance, error: balError } = await supabase.rpc('creator_balance', { p_creator: p.creatorId })
+  if (balError) return { ok: false, error: userMessage(balError) }
+  const available = Number(balance?.[0]?.available ?? 0)
+  if (p.amount > available + 0.001) {
+    return { ok: false, error: `Amount exceeds the available balance (৳${available}).`, fields: { amount: 'Too high.' } }
+  }
+
+  const { error } = await supabase.from('payouts').insert({
+    creator_id: p.creatorId,
+    amount: Math.round(p.amount * 100) / 100,
+    method: p.method,
+    reference: p.reference ?? null,
+    note: p.note ?? null,
+    status: 'completed',
+    created_by: viewer.id,
+    paid_at: new Date().toISOString(),
+  })
+  if (error) return { ok: false, error: userMessage(error) }
+  revalidatePath('/admin/payouts')
+  return { ok: true, message: 'Payout recorded.' }
+}

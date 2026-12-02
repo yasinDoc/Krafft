@@ -1,113 +1,32 @@
-'use client'
-
-import { useState } from 'react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { Button, Input, Label } from '@/components/ui'
-import { signUpUser } from '@/lib/supabase-client'
+import { redirect } from 'next/navigation'
+import { getViewer, safeNext } from '@/lib/auth'
+import { SignupForm } from '../auth-forms'
 
-export default function SignupPage() {
-  const router = useRouter()
-  const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [role, setRole] = useState<'buyer' | 'creator'>('buyer')
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+export const metadata: Metadata = { title: 'Create account', robots: { index: false } }
 
-  const onSubmit = async (event: React.FormEvent) => {
-    event.preventDefault()
-    setError(null)
-    setLoading(true)
+export default async function SignupPage({ searchParams }: PageProps<'/signup'>) {
+  const params = await searchParams
+  const next = safeNext(params.next)
+  if (await getViewer()) redirect(next)
 
-    try {
-      await signUpUser(email.trim(), password, fullName.trim(), role)
-
-      if (role === 'creator') {
-        router.push('/creator/onboarding')
-      } else {
-        router.push('/')
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Signup failed')
-    } finally {
-      setLoading(false)
-    }
-  }
-
+  const selling = next.startsWith('/creator')
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-display font-semibold text-ink">Create your account</h1>
-        <p className="text-sm text-stone">Join Krafft to shop handmade goods or open your own shop.</p>
-      </div>
-
-      <form className="space-y-4" onSubmit={onSubmit}>
-        <div className="space-y-2">
-          <Label htmlFor="fullName">Full name</Label>
-          <Input
-            id="fullName"
-            value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
-            placeholder="Your name"
-            required
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
-            required
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="••••••••"
-            required
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="role">Account type</Label>
-          <select
-            id="role"
-            value={role}
-            onChange={(event) => setRole(event.target.value as 'buyer' | 'creator')}
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
-          >
-            <option value="buyer">Buyer</option>
-            <option value="creator">Creator</option>
-          </select>
-        </div>
-
-        {error && (
-          <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error}
-          </div>
-        )}
-
-        <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? 'Creating account...' : 'Create account'}
-        </Button>
-      </form>
-
-      <div className="text-sm text-stone">
+    <>
+      <h1 className="text-3xl font-semibold">{selling ? 'Open your shop' : 'Create your account'}</h1>
+      <p className="mt-2 mb-8 text-muted">
+        {selling
+          ? 'Start with an account — then tell us about your craft. Free to join, no listing fees.'
+          : 'Discover handmade pieces from independent creators across Bangladesh.'}
+      </p>
+      <SignupForm next={next} />
+      <p className="mt-8 text-center text-sm text-muted">
         Already have an account?{' '}
-        <Link href="/login" className="text-terracotta hover:text-umber font-medium">
+        <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-medium text-accent hover:underline">
           Sign in
         </Link>
-      </div>
-    </div>
+      </p>
+    </>
   )
 }

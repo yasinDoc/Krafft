@@ -1,487 +1,131 @@
-# 🎨 Krafft - Marketplace for Handcraft Creators
+# Krafft.
 
-A curated two-sided marketplace connecting indie fashion, beauty & handcraft creators in Bangladesh with buyers worldwide. Built with Next.js 14, Supabase, Tailwind CSS, and SSLCommerz payment integration.
+A curated marketplace for independent fashion, beauty and handcraft creators in Bangladesh.
 
-**Status:** Pre-Launch | **Stack:** Next.js 14 • Supabase (PostgreSQL) • Tailwind CSS • SSLCommerz • Cloudinary • Resend • TypeScript
-
----
-
-## 📋 Team Structure & Git Branches
-
-### 4 Developers, 4 Feature Branches, 1 Main Branch
-
-| Developer | Branch | Responsibilities |
-|-----------|--------|-----------------|
-| **Yasin** (Owner) | `main` + `feat/auth-payments` | Auth system, payments, supabase schema, RLS policies, commission logic, merge authority |
-| **Inan** | `feat/creator-dashboard` | Creator onboarding, dashboard, product CRUD, image upload, earnings view |
-| **Jarif** | `feat/buyer-storefront` | Homepage, product grid, filters, product detail pages (SSR/SEO), cart, checkout form |
-| **Arman** | `feat/ui-components` | Design system, reusable components (Button, Input, Badge), layouts, responsive design |
+**Stack:** Next.js 16 (App Router, Server Actions) · React 19 · Supabase (Postgres, Auth, RLS) · Tailwind CSS 4 · SSLCommerz (bKash, Nagad, cards) + cash on delivery · Cloudinary · Resend · Vercel
 
 ---
 
-## 🔧 Initial Setup (Yasin Only - Do This Once)
+## What's in the box
 
-### Step 1: Create GitHub Repository
-```bash
-# Go to github.com → New repository → name: krafft → Private → Create
+| Area | Features |
+|---|---|
+| **Buyers** | Browse, search (Postgres full-text), category filters, product pages with reviews and JSON-LD, shop pages, persistent cart with live price and stock re-check, checkout with SSLCommerz or COD, order tracking per item, cancel unpaid orders, verified-purchase reviews |
+| **Creators** | Onboarding, shop profile with avatar/banner, product CRUD with signed Cloudinary uploads, drafts/active/paused, order fulfilment (courier + tracking), earnings and balance, private payout details |
+| **Admin** | Approve/reject/suspend shops, per-shop commission, moderate products, cancel/refund orders, mark deliveries, record payouts against balances, 30-day GMV and commission |
+| **Platform** | Auth (email + password, confirmation, reset), route protection, security headers + CSP, sitemap, robots, OG image, health check, cron to expire unpaid orders, transactional emails, structured error logging |
+
+## Security model (read this before touching the database)
+
+All money logic lives in **Postgres functions**, not in the browser or even in Next.js:
+
+- Clients can never insert or update `orders`, `order_items`, `payments` or `payouts` directly; table privileges are revoked.
+- `place_order()` reads prices from the DB, locks product rows, checks stock, computes commission from the shop's rate, and reserves stock in one transaction.
+- `confirm_payment()` is only callable by the service role, after the server has **re-validated the payment with SSLCommerz's Validation API**. It's idempotent and checks the amount.
+- Triggers stop users from changing their own `role`, a shop's `status` or `commission_rate`, or reviving admin-archived products.
+- Payout account numbers live in a separate table only the owner and admins can read.
+- Reviews require a delivered purchase.
+
+`tests/db/security.test.ts` runs the **real migration** in PGlite (Postgres in WebAssembly) and attempts each attack as a normal user. It runs in CI on every PR.
+
+## Project structure
+
+```
+src/
+  app/
+    (shop)/          storefront: home, products, shop/[username], cart, checkout, orders, account, sell, legal
+    (auth)/          login, signup, forgot/reset password
+    auth/confirm/    email-link landing (token_hash + PKCE)
+    creator/         onboarding + (dashboard): overview, products, orders, earnings, settings
+    admin/           overview, creators, orders, products, payouts
+    api/             payments/sslcommerz/[result], cron/expire-orders, health
+  components/        ui/, layout/, products/, cart/, creator/
+  lib/
+    actions/         server actions (auth, orders, creator, admin, account)
+    queries/         server-side reads
+    supabase/        browser, server, admin (service role), proxy session refresh
+    auth.ts env.ts validation.ts pricing.ts payments.ts sslcommerz.ts email.ts cloudinary.ts
+  proxy.ts           session refresh + redirects for protected areas
+supabase/
+  migrations/        schema, RLS, functions (source of truth)
+  seed.sql           local demo data
+  templates/         auth email templates
+tests/
+  db/                RLS / business-logic tests against the real migration
+  unit/              validation, pricing (incl. TS↔SQL sync check), redirects, errors
 ```
 
-### Step 2: Push Initial Scaffold
+## Local development
+
+Requirements: Node 20.9+ and a Supabase project (hosted, or local via the [Supabase CLI](https://supabase.com/docs/guides/cli), which needs Docker).
+
 ```bash
-git add .
-git commit -m "initial: project scaffold"
-git remote add origin https://github.com/YOUR_USERNAME/krafft.git
-git branch -M main
-git push -u origin main
-```
-
-### Step 3: Protect Main Branch
-**GitHub → Repo → Settings → Branches → Add rule**
-- Branch name pattern: `main`
-- ✓ Require a pull request before merging
-- ✓ Require approvals: 1 (Yasin reviews before merge)
-- Save changes
-
-### Step 4: Add Collaborators
-**GitHub → Repo → Settings → Collaborators → Add people**
-- Inan → Role: Write
-- Jarif → Role: Write
-- Arman → Role: Write
-- They'll receive email invites (must accept)
-
-### Step 5: Create Feature Branches
-Each teammate runs (replace THEIR_BRANCH and USERNAME):
-```bash
-git clone https://github.com/YOUR_USERNAME/krafft.git
-cd krafft
 npm install
-
-# Inan runs:
-git checkout -b feat/creator-dashboard
-
-# Jarif runs:
-git checkout -b feat/buyer-storefront
-
-# Arman runs:
-git checkout -b feat/ui-components
+cp .env.example .env.local      # fill in Supabase URL/keys at minimum
 ```
 
----
+**Database: pick one.**
 
-## 📅 Daily Git Workflow - Every Developer Does This
+- Local: `npx supabase start` applies `supabase/migrations` and `seed.sql`. Demo logins are `riya@krafft.test`, `nila@krafft.test` and `admin@krafft.test` with password `krafft-dev-only`.
+- Hosted: `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
 
-### 1. Start of Day - Sync with Main
-```bash
-git checkout main
-git pull origin main
-git checkout feat/YOUR-BRANCH
-git merge main              # Keeps your branch up to date
-```
-
-### 2. Make Changes
-```bash
-# Work, work, work...
-```
-
-### 3. Commit Frequently (Small, Meaningful Commits)
-```bash
-git add .
-git commit -m "feat: add product upload form with cloudinary"
-# or
-git commit -m "fix: resolve commission calculation logic"
-# or
-git commit -m "style: update button hover states"
-```
-
-**✅ Good commits:** One feature per commit, descriptive messages  
-**❌ Bad commits:** "changes", "fixed stuff", "aaa"
-
-### 4. Push to GitHub
-```bash
-git push origin feat/YOUR-BRANCH
-```
-
-### 5. Create Pull Request (When Feature is Ready)
-**GitHub → Pull Requests → New PR**
-- Base: `main` ← Compare: `feat/YOUR-BRANCH`
-- Title: "feat: add creator dashboard analytics"
-- Description: What you built
-- Assign **Yasin** as reviewer
-- Create PR
-
-### 6. Yasin Reviews & Merges
-- Reviews code, leaves comments if needed
-- Approves ✓ "Looks good!"
-- Clicks "Confirm merge"
-- GitHub offers to delete the branch → Accept
-
-### 7. After Merge - Everyone Syncs
-```bash
-git checkout main
-git pull origin main
-# You now have the new features locally
-```
-
----
-
-## 🚨 Critical Team Rules (AGREE BEFORE YOU CODE)
-
-### Rule 01: Never Push Directly to Main
-- **Only** work on your feature branch
-- **Only** Yasin merges PRs into main
-- Pushing directly breaks everyone's work
-
-### Rule 02: Pull Main Every Morning
-```bash
-git checkout main
-git pull origin main
-```
-- Prevents merge conflicts piling up
-- Keeps your branch fresh
-
-### Rule 03: NEVER Commit `.env.local`
-- Contains API keys → security breach
-- `.gitignore` already blocks this
-- Share keys privately via WhatsApp (Yasin distributes)
-
-### Rule 04: Commit Small and Often
-- One commit = one feature/fix
-- Easy to review, easy to undo if broken
-- NOT one commit per 3 days of work
-
-### Rule 05: Don't Edit Outside Your Area
-- **Inan:** Stay in creator dashboard files only
-- **Jarif:** Stay in buyer storefront files only
-- **Arman:** Owns components/ui/ — others import, don't rebuild
-- **Arman:** Build Button, Input, Badge FIRST (Week 1) before others start
-
-### Rule 06: Use Arman's UI Components
-```tsx
-// ✓ Good: Import from Arman's components
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/Input'
-
-// ❌ Bad: Build your own Button
-const MyButton = () => <button>...</button>
-```
-This keeps the design consistent.
-
-### Rule 07: PR Before Weekend
-- Don't sit on finished work
-- Open PR so Yasin can merge
-- Stale branches = hard to merge
-
-### Rule 08: Merge Conflicts? Message Yasin on WhatsApp
-- Don't panic, don't delete code randomly
-- Yasin will help resolve safely
-
----
-
-## 📝 Commit Message Format
-
-```
-<type>: <subject>
-
-<optional body>
-```
-
-**Types:**
-- `feat:` new feature
-- `fix:` bug fix
-- `style:` UI/CSS only (no logic)
-- `chore:` dependencies, config
-- `docs:` documentation
-- `refactor:` code reorganization
-
-**Examples:**
-```
-feat: add product listing form with cloudinary upload
-fix: correct commission calculation (12% not 10%)
-style: update button hover states to teal
-chore: update next.js to 14.2
-docs: add setup instructions to README
-```
-
----
-
-## 🗂️ Project Structure
-
-```
-krafft/
-├── src/
-│   ├── app/                          ← All pages (Next.js App Router)
-│   │   ├── (auth)/
-│   │   │   ├── login/page.tsx        ← Yasin
-│   │   │   └── signup/page.tsx       ← Yasin
-│   │   ├── (buyer)/
-│   │   │   ├── page.tsx              ← Jarif (homepage)
-│   │   │   ├── products/[id]/        ← Jarif (product detail + SSR)
-│   │   │   ├── checkout/             ← Jarif
-│   │   │   └── orders/               ← Jarif (order history)
-│   │   ├── (creator)/
-│   │   │   ├── dashboard/            ← Inan (creator home)
-│   │   │   ├── products/             ← Inan (product CRUD)
-│   │   │   ├── orders/               ← Inan (creator sees orders)
-│   │   │   ├── earnings/             ← Inan (payout summary)
-│   │   │   └── onboarding/           ← Inan (setup wizard)
-│   │   ├── (admin)/                  ← Yasin only
-│   │   │   ├── creators/
-│   │   │   └── orders/
-│   │   ├── shop/[username]/          ← Jarif (creator's public shop)
-│   │   └── api/
-│   │       ├── payments/             ← Yasin (SSLCommerz hooks)
-│   │       └── webhooks/
-│   │
-│   ├── components/
-│   │   ├── ui/                       ← Arman's Design System
-│   │   │   ├── Button.tsx
-│   │   │   ├── Input.tsx
-│   │   │   ├── Badge.tsx
-│   │   │   ├── Modal.tsx
-│   │   │   └── LoadingSkeletons.tsx
-│   │   ├── layout/                   ← Arman
-│   │   │   ├── Navbar.tsx
-│   │   │   ├── Footer.tsx
-│   │   │   └── CreatorSidebar.tsx
-│   │   ├── products/                 ← Shared
-│   │   │   └── ProductCard.tsx
-│   │   └── checkout/                 ← Jarif
-│   │       ├── CartSummary.tsx
-│   │       └── PaymentForm.tsx
-│   │
-│   ├── lib/                          ← Helper functions
-│   │   ├── supabase.ts               ← DB client (Yasin setup)
-│   │   ├── cloudinary.ts             ← Image upload (Inan + Jarif)
-│   │   ├── sslcommerz.ts             ← Payments (Yasin)
-│   │   ├── resend.ts                 ← Emails (Yasin)
-│   │   ├── commission.ts             ← Math (Yasin)
-│   │   └── auth.ts                   ← Auth helpers (Yasin)
-│   │
-│   ├── types/
-│   │   ├── database.ts               ← TypeScript types for Supabase
-│   │   └── api.ts
-│   │
-│   ├── supabase/
-│   │   ├── schema.sql                ← All tables (Yasin)
-│   │   └── migrations/
-│   │
-│   └── styles/
-│       └── globals.css
-│
-├── public/
-├── .env.local                        ← NEVER commit (in .gitignore)
-├── .gitignore
-├── package.json
-├── tsconfig.json
-├── next.config.js
-├── tailwind.config.ts
-└── README.md
-```
-
-**File Ownership:**
-- **Yasin:** `src/app/(auth)`, `src/app/(admin)`, `src/lib/supabase.ts`, `src/lib/sslcommerz.ts`, `src/lib/commission.ts`, `src/api/payments`
-- **Inan:** `src/app/(creator)`, all creator features
-- **Jarif:** `src/app/(buyer)`, all buyer features, `src/app/shop/[username]`
-- **Arman:** `src/components/ui/**`, `src/components/layout/**`
-
----
-
-## 🎯 10-Week Build Timeline
-
-**Week 1-2: Foundation (Parallel Work)**
-- Yasin: Auth, database schema, RLS policies, supabase setup
-- Inan: Creator onboarding form
-- Jarif: Nothing yet (wait for UI)
-- **Arman:** Design system — Button, Input, Badge (CRITICAL PATH)
-
-**Week 3-4: Creator Tools**
-- Inan: Product CRUD, Cloudinary upload, creator dashboard
-- Jarif: Homepage, product grid (use Arman's ProductCard)
-- Arman: Navbar, Footer, product card component
-
-**Week 5-6: Buyer Experience**
-- Jarif: Product detail pages (SSR), cart, checkout
-- Inan: Creator order view
-- Arman: Mobile responsive, loading skeletons
-
-**Week 7-8: Payments**
-- Yasin: SSLCommerz integration, success/fail webhooks
-- Inan: Order tracking
-- Jarif: Checkout form refinement
-
-**Week 9: Polish + Orders**
-- Yasin: Commission calc, payout table
-- Inan: Earnings view
-- Jarif: Order history
-- Arman: Reviews component (after Yasin builds infrastructure)
-
-**Week 10: Launch**
-- Yasin: Go live checklist, main branch last merge
-- Test real Tk 10 payment
-- Deploy to Vercel
-- Live!
-
----
-
-## 💻 Tech Stack Details
-
-| Layer | Technology | Notes |
-|-------|-----------|-------|
-| **Frontend** | Next.js 14 (App Router) | SSR for SEO on product pages |
-| **Styling** | Tailwind CSS | Mobile-first, utility classes |
-| **Database** | Supabase (PostgreSQL) | Row-level security, real-time |
-| **Auth** | Supabase Auth + Middleware | Role-based redirects (buyer vs creator) |
-| **Images** | Cloudinary | Auto-resize, optimize, CDN |
-| **Payments** | SSLCommerz | Bangladesh's trusted payment gateway |
-| **Email** | Resend (React Email) | Transactional emails (order confirm) |
-| **Hosting** | Vercel | Auto-deploys from main branch |
-| **Language** | TypeScript | Type safety, better DX |
-
----
-
-## 🔐 Security Checklist
-
-- [ ] Never commit `.env.local` (keys exposed = company breached)
-- [ ] Enable Row-Level Security on all Supabase tables
-- [ ] Creator can only edit their own products
-- [ ] Buyer can only see their own orders
-- [ ] Admin panel behind role check
-- [ ] Payment webhook validates SSLCommerz signature
-- [ ] Sensitive data not exposed in API responses
-
----
-
-## 📞 Quick Reference - Common Git Commands
+> The old `supabase/schema.sql` is replaced by `migrations/20261203000000_init.sql`. If a dev project already has the old tables, reset it (`supabase db reset --linked`) before pushing. There's no production data to preserve yet.
 
 ```bash
-# See current branch
-git branch
-
-# Create and switch to new branch
-git checkout -b feat/new-feature
-
-# Switch to existing branch
-git checkout main
-
-# See changes you made
-git status
-git diff
-
-# Stage and commit
-git add .
-git commit -m "feat: description"
-
-# Push to GitHub
-git push origin feat/your-branch
-
-# Pull latest from main
-git pull origin main
-
-# Merge main into your branch
-git checkout feat/your-branch
-git merge main
-
-# Undo last commit (keep changes)
-git reset --soft HEAD~1
-
-# Undo last commit (discard changes)
-git reset --hard HEAD~1
-
-# See commit history
-git log --oneline
+npm run dev        # http://localhost:3000
+npm run check      # typecheck + lint + all tests
+npm run build
 ```
 
----
+Without SSLCommerz keys, checkout offers cash on delivery only. Without Resend, emails are logged to the console.
 
-## 🆘 Troubleshooting
+### Make yourself an admin
 
-**Merge Conflicts?**
-```bash
-git status  # See conflicted files
-# Open files, resolve conflicts (Git shows <<<< and >>>>)
-git add .
-git commit -m "resolve: merge conflict in ProductCard"
+In the Supabase SQL editor:
+
+```sql
+update public.profiles set role = 'admin' where email = 'you@example.com';
 ```
 
-**Accidentally Committed to Wrong Branch?**
-```bash
-git reset --soft HEAD~1
-git checkout -b feat/correct-branch
-git commit -m "feat: description"
-```
+## Deploying to production
 
-**Main Branch Updated? Sync Your Branch**
-```bash
-git checkout feat/your-branch
-git merge main
-# Fix any conflicts if they exist
-git push origin feat/your-branch
-```
+1. **Supabase**
+   - Create **separate** staging and production projects.
+   - Run `supabase db push` against each.
+   - In Auth → URL Configuration, set the Site URL to `https://your-domain` and add `https://your-domain/**` as a redirect URL.
+   - In Auth → Email Templates, paste `supabase/templates/*.html`.
+   - In Auth → SMTP, set up custom SMTP (Resend) so emails don't hit Supabase's built-in rate limit.
+   - Turn on Point-in-Time Recovery (Pro plan) for backups.
+2. **Cloudinary.** Create API keys. Make sure no *unsigned* upload preset exists: uploads are signed server-side and scoped per user folder.
+3. **SSLCommerz.** Apply for a merchant account (you'll need the trade licence, the legal pages and a live site). In the merchant panel, set the IPN URL to `https://your-domain/api/payments/sslcommerz/ipn`. Test with `SSLCOMMERZ_SANDBOX=true` first.
+4. **Resend.** Verify your sending domain (SPF/DKIM) and set `EMAIL_FROM`.
+5. **Vercel.** Import the repo, set every variable from `.env.example` for Production and Preview (Preview points at the staging Supabase), and deploy. The region is `sin1` (Singapore, closest to Dhaka).
+6. **Cron.** `vercel.json` runs `/api/cron/expire-orders` every 10 minutes, which needs Vercel Pro. On Hobby, use Supabase `pg_cron` instead:
+   ```sql
+   select cron.schedule('expire-unpaid-orders', '*/5 * * * *', 'select public.expire_stale_orders()');
+   ```
+7. **Monitoring.** Point an uptime checker at `/api/health`. Server errors are logged as structured JSON via `src/instrumentation.ts`. Add Sentry there if you want alerting.
 
-**Lost Changes?**
-```bash
-git reflog  # See your commits
-git reset --hard <commit-hash>  # Go back to that commit
-```
+## Launch checklist
 
----
+- [ ] Legal pages (`/terms`, `/privacy`, `/refunds`, `/seller-terms`) reviewed by a lawyer; support email/phone in `src/lib/site.ts` set to real values
+- [ ] Trade licence and e-commerce registration (DBID) in place
+- [ ] SSLCommerz live credentials; one real end-to-end payment and refund tested
+- [ ] First 30 creators onboarded and approved before public launch
+- [ ] Custom SMTP and email templates configured; signup + reset tested on a real inbox
+- [ ] Staging and production Supabase projects separate; PITR on
+- [ ] `npm audit --omit=dev` clean
 
-## 📊 Database Schema (7 Tables)
+## Scripts
 
-**profiles** — Extends Supabase auth.users
-- id, role, full_name, avatar_url, phone, created_at
+| Script | What it does |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run build` / `start` | Production build / serve |
+| `npm run typecheck` | `tsc --noEmit` (run `npx next typegen` first on a fresh clone) |
+| `npm run lint` | ESLint (Next core-web-vitals + TS) |
+| `npm test` | Vitest: unit + database security tests |
+| `npm run check` | All of the above except build |
+| `npm run db:types` | Regenerate `src/types/database.ts` from a local Supabase |
 
-**creator_profiles** — Extra data for creators only
-- id, shop_name, username (unique), bio, banner_url, location, bkash_number, bank_account, is_verified, is_featured, total_sales
-
-**products** — Listings
-- id, creator_id, title, description, price, category, images[], stock, status, tags[], views, created_at
-
-**orders** — Buyer purchases
-- id, buyer_id, status, total_amount, shipping_address (JSON), payment_method, sslcommerz_tran_id, created_at
-
-**order_items** — Line items per order
-- id, order_id, product_id, creator_id, quantity, unit_price, commission_rate, commission_amount, creator_payout, created_at
-
-**reviews** — Buyer ratings
-- id, product_id, buyer_id, order_item_id, rating (1-5), comment, created_at
-
-**payouts** — Weekly creator earnings
-- id, creator_id, amount, method (bkash|bank), status (pending|paid), period_start, period_end, paid_at
-
----
-
-## 🚀 Deployment
-
-**Main branch → Vercel**
-- Vercel auto-deploys when Yasin merges to main
-- Environment variables set in Vercel dashboard
-- Preview URLs for each PR (Yasin can test before merge)
-- Custom domain: `krafft.com.bd`
-
----
-
-## 📚 Resources
-
-- **Next.js Docs:** https://nextjs.org/docs
-- **Supabase Docs:** https://supabase.com/docs
-- **Tailwind:** https://tailwindcss.com
-- **SSLCommerz API:** https://developer.sslcommerz.com
-- **Git Tutorial:** https://github.com/git-tips/tips
-
----
-
-## 📝 License & Credits
-
-Built with ❤️ for creators in Bangladesh.
-
-**Contributors:**
-- Yasin — Lead, Auth & Payments, Design System & UI
-- Inan — Creator Experience
-- Jarif — Buyer Experience
-- Arman — Design System & UI(Assistant)
-
----
-
-**Last Updated:** May 2026  
-**Version:** 1.0 (Pre-Launch)
+Team workflow and branch conventions: [docs/TEAM_WORKFLOW.md](docs/TEAM_WORKFLOW.md) · [CONTRIBUTING.md](CONTRIBUTING.md)

@@ -1,46 +1,84 @@
-import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
-import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from './utils'
 
-import { cn } from "./utils";
+const tones = {
+  neutral: 'bg-paper text-ink-soft border-line',
+  accent: 'bg-accent-soft text-accent-dark border-accent/20',
+  success: 'bg-sage-soft text-sage border-sage/20',
+  warning: 'bg-gold-soft text-gold border-gold/20',
+  danger: 'bg-danger-soft text-danger border-danger/20',
+  dark: 'bg-ink text-cream border-ink',
+} as const
 
-const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
-  {
-    variants: {
-      variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
-        destructive:
-          "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
-        outline:
-          "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  },
-);
+export type BadgeTone = keyof typeof tones
 
-function Badge({
+export function Badge({
+  tone = 'neutral',
   className,
-  variant,
-  asChild = false,
-  ...props
-}: React.ComponentPropsWithoutRef<"span"> & // ✅ changed from ComponentProps
-  VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot : "span";
-
+  children,
+}: {
+  tone?: BadgeTone
+  className?: string
+  children: React.ReactNode
+}) {
   return (
-    <Comp
-      data-slot="badge"
-      className={cn(badgeVariants({ variant }), className)}
-      {...props}
-    />
-  );
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+        tones[tone],
+        className,
+      )}
+    >
+      {children}
+    </span>
+  )
 }
 
-export { Badge, badgeVariants };
+const STATUS_TONES: Record<string, BadgeTone> = {
+  // orders
+  pending_payment: 'warning',
+  confirmed: 'accent',
+  completed: 'success',
+  cancelled: 'danger',
+  // payment
+  unpaid: 'warning',
+  paid: 'success',
+  failed: 'danger',
+  refunded: 'neutral',
+  // fulfilment
+  pending: 'warning',
+  processing: 'accent',
+  shipped: 'accent',
+  delivered: 'success',
+  // products
+  draft: 'neutral',
+  active: 'success',
+  paused: 'warning',
+  sold_out: 'danger',
+  archived: 'dark',
+  // creators
+  approved: 'success',
+  rejected: 'danger',
+  suspended: 'danger',
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  pending_payment: 'Awaiting payment',
+  sold_out: 'Sold out',
+  cod: 'Cash on delivery',
+  sslcommerz: 'Online',
+  bank_transfer: 'Bank transfer',
+  bkash: 'bKash',
+  nagad: 'Nagad',
+}
+
+export function statusLabel(status: string) {
+  return STATUS_LABELS[status] ?? status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ')
+}
+
+export function StatusBadge({ status, className }: { status: string; className?: string }) {
+  return (
+    <Badge tone={STATUS_TONES[status] ?? 'neutral'} className={className}>
+      {statusLabel(status)}
+    </Badge>
+  )
+}
