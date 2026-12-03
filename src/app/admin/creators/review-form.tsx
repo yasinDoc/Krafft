@@ -29,7 +29,7 @@ export function CreatorReviewForm({
           </Select>
         </Field>
         <Field label="Commission %" name={`commission-${creatorId}`}>
-          <Input name="commissionRate" type="number" min={0} max={50} step="0.5" defaultValue={commissionRate * 100} className="h-10" />
+          <Input name="commissionRate" type="number" min={0} max={50} step="0.5" defaultValue={Math.round(commissionRate * 10000) / 100} className="h-10" />
         </Field>
       </div>
       <Field label="Note to creator" name={`note-${creatorId}`} optional>

@@ -35,7 +35,7 @@ export function AddToCart({
       return
     }
     add(product, Math.min(qty, max))
-    if (goToCart) router.push('/cart')
+    if (goToCart) router.push('/checkout')
     else toast.success('Added to cart', { action: { label: 'View cart', onClick: () => router.push('/cart') } })
     setQty(1)
   }

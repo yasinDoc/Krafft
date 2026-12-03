@@ -35,9 +35,14 @@ export function ProductForm({
       <div className="space-y-6">
         <FormMessage state={state} />
         <section className="card space-y-5 p-6">
-          <Field label="Photos" name="images" error={fields?.images}>
-            <ImageUploader value={images} onChange={setImages} error={fields?.images} />
-          </Field>
+          <div className="space-y-1.5">
+            <h2 id="photos-label" className="font-sans text-sm font-medium text-ink">
+              Photos
+            </h2>
+            <div role="group" aria-labelledby="photos-label">
+              <ImageUploader value={images} onChange={setImages} error={fields?.images} />
+            </div>
+          </div>
         </section>
 
         <section className="card space-y-5 p-6">

@@ -39,10 +39,12 @@ test('pages send a nonce-based CSP and the page still hydrates', async ({ page }
   expect(scriptNonces.length).toBeGreaterThan(0)
   expect(scriptNonces.every((n) => n === nonce)).toBe(true)
 
-  // Hydrated: the server action returns field errors.
-  await page.waitForLoadState('networkidle')
-  await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page.getByText('Name must be at least 2 characters.')).toBeVisible()
+  // Hydrated: client-side validation shows field errors. Retry the click in
+  // case it landed before hydration finished (slow CI runners).
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByText('Name must be at least 2 characters.')).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 20_000 })
   await expect(page.getByText('Password must be at least 8 characters.')).toBeVisible()
 })
 
@@ -90,4 +92,20 @@ test('mobile menu opens as a full-height drawer and closes', async ({ page, isMo
   expect(box?.height).toBeGreaterThan(500)
   await page.getByRole('button', { name: 'Close menu' }).click()
   await expect(dialog).toBeHidden()
+})
+
+test('auth forms never put credentials in the URL, even before hydration', async ({ browser }) => {
+  // JavaScript disabled = the worst case of submitting before hydration.
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  for (const path of ['/login', '/signup']) {
+    await page.goto(path)
+    await page.locator('input[name="email"]').fill('someone@example.com')
+    await page.locator('input[name="password"]').fill('super-secret-pass')
+    await page.locator('button[type="submit"]').click()
+    await page.waitForLoadState()
+    expect(page.url()).not.toContain('super-secret-pass')
+    expect(page.url()).not.toContain('password=')
+  }
+  await context.close()
 })

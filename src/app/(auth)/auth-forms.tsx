@@ -1,6 +1,9 @@
 'use client'
 
 /**
+ * Every form uses method="post": if someone submits before hydration, the
+ * browser must never fall back to GET, which would put the password in the URL.
+ *
  * Auth forms call Supabase Auth directly from the browser (not via server
  * actions) so Supabase's per-IP rate limits apply to each visitor, rather
  * than to our server's IP — which would lock everyone out at once under load.
@@ -70,7 +73,7 @@ export function LoginForm({ next }: { next: string }) {
     return null
   })
   return (
-    <form onSubmit={onSubmit} className="space-y-5" noValidate>
+    <form onSubmit={onSubmit} method="post" className="space-y-5" noValidate>
       <input type="hidden" name="next" value={next} />
       <FormMessage state={state} />
       <Field label="Email" name="email" error={fields?.email}>
@@ -119,7 +122,7 @@ export function SignupForm({ next }: { next: string }) {
   })
   if (state?.ok) return <FormMessage state={state} />
   return (
-    <form onSubmit={onSubmit} className="space-y-5" noValidate>
+    <form onSubmit={onSubmit} method="post" className="space-y-5" noValidate>
       <FormMessage state={state} />
       <Field label="Full name" name="fullName" error={fields?.fullName}>
         <Input name="fullName" autoComplete="name" required autoFocus />
@@ -159,7 +162,7 @@ export function ForgotPasswordForm() {
   })
   if (state?.ok) return <FormMessage state={state} />
   return (
-    <form onSubmit={onSubmit} className="space-y-5" noValidate>
+    <form onSubmit={onSubmit} method="post" className="space-y-5" noValidate>
       <FormMessage state={state} />
       <Field label="Email" name="email" error={fields?.email}>
         <Input type="email" name="email" autoComplete="email" required autoFocus />
@@ -190,7 +193,7 @@ export function ResetPasswordForm() {
     return null
   })
   return (
-    <form onSubmit={onSubmit} className="space-y-5" noValidate>
+    <form onSubmit={onSubmit} method="post" className="space-y-5" noValidate>
       <FormMessage state={state} />
       <Field label="New password" name="password" error={fields?.password} hint="At least 8 characters.">
         <Input type="password" name="password" autoComplete="new-password" minLength={8} required autoFocus />

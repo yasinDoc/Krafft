@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth'
 import { signUpload } from '@/lib/cloudinary'
+import { isOwnUpload } from '@/lib/image-ownership'
 import { userMessage, type ActionState } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import {
@@ -17,6 +18,8 @@ import {
   shopUpdateSchema,
 } from '@/lib/validation'
 
+const cloudName = () => process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || undefined
+
 async function requireCreatorViewer() {
   const viewer = await getViewer()
   if (!viewer?.creator) throw new Error('Not a creator')
@@ -26,7 +29,8 @@ async function requireCreatorViewer() {
 export async function getUploadSignature(kind: 'products' | 'shops') {
   const viewer = await getViewer()
   if (!viewer) return { ok: false as const, error: 'Please sign in.' }
-  if (kind === 'products' && !viewer.creator) return { ok: false as const, error: 'Create your shop first.' }
+  // Only shop owners may upload (products or shop photos) — no free image hosting for other accounts.
+  if (!viewer.creator) return { ok: false as const, error: 'Create your shop first.' }
   try {
     return { ok: true as const, data: signUpload(viewer.id, kind === 'shops' ? 'shops' : 'products') }
   } catch (err) {
@@ -68,6 +72,11 @@ export async function updateShop(_prev: ActionState, formData: FormData): Promis
     bannerUrl: raw.bannerUrl || null,
   })
   if (!parsed.success) return { ok: false, error: 'Please check the form.', fields: fieldErrors(parsed.error) }
+  for (const [field, url] of [['avatarUrl', parsed.data.avatarUrl], ['bannerUrl', parsed.data.bannerUrl]] as const) {
+    if (url && !isOwnUpload(url, { userId: viewer.id, kind: 'shops', cloudName: cloudName() })) {
+      return { ok: false, error: 'Please upload that photo again.', fields: { [field]: 'Invalid image.' } }
+    }
+  }
 
   const supabase = await createClient()
   const { error } = await supabase
@@ -118,6 +127,9 @@ export async function saveProduct(_prev: ActionState, formData: FormData): Promi
   const parsed = productSchema.safeParse({ ...Object.fromEntries(formData), images })
   if (!parsed.success) return { ok: false, error: 'Please check the form.', fields: fieldErrors(parsed.error) }
   const p = parsed.data
+  if (p.images.some((url) => !isOwnUpload(url, { userId: viewer.id, kind: 'products', cloudName: cloudName() }))) {
+    return { ok: false, error: 'One of the photos is invalid — please upload it again.', fields: { images: 'Invalid photo.' } }
+  }
   if (p.status === 'active' && p.images.length === 0) {
     return { ok: false, error: 'Add at least one photo before publishing.', fields: { images: 'Add at least one photo.' } }
   }
