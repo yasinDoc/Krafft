@@ -36,6 +36,13 @@ describe('profiles', () => {
     expect(row).toEqual({ role: 'buyer', full_name: 'A R' })
   })
 
+  it('keeps the profile email in sync when the auth email changes', async () => {
+    const id = await t.createUser('old@example.com')
+    await t.sudo(`update auth.users set email = 'new@example.com' where id = $1`, [id])
+    const [row] = await t.sudo(`select email from public.profiles where id = $1`, [id])
+    expect(row).toEqual({ email: 'new@example.com' })
+  })
+
   it("cannot read other users' profiles", async () => {
     const rows = await t.as(user(buyer), `select id from public.profiles where id = $1`, [creator.id])
     expect(rows).toHaveLength(0)

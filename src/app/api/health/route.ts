@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server'
+import { timingSafeEqual } from 'node:crypto'
+import { NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export const dynamic = 'force-dynamic'
@@ -20,15 +21,29 @@ function productionConfigGaps() {
   return gaps
 }
 
-/** Uptime check: app is up and the database answers. */
-export async function GET() {
+/** Config details are only shown to callers holding CRON_SECRET (ops tooling). */
+function isOperator(request: NextRequest) {
+  const secret = process.env.CRON_SECRET
+  const given = request.headers.get('authorization') ?? ''
+  const expected = `Bearer ${secret}`
+  return Boolean(secret) && given.length === expected.length && timingSafeEqual(Buffer.from(given), Buffer.from(expected))
+}
+
+/** Uptime check: app is up, the database answers, and launch config is complete. */
+export async function GET(request: NextRequest) {
   const started = Date.now()
   try {
     const { error } = await createAdminClient().from('products').select('id', { head: true, count: 'exact' }).limit(1)
     if (error) throw error
     const missing = productionConfigGaps()
     return NextResponse.json(
-      { status: missing.length ? 'degraded' : 'ok', db: 'ok', missingConfig: missing, ms: Date.now() - started },
+      {
+        status: missing.length ? 'degraded' : 'ok',
+        db: 'ok',
+        config: missing.length ? 'incomplete' : 'ok',
+        ...(isOperator(request) ? { missingConfig: missing } : {}),
+        ms: Date.now() - started,
+      },
       { status: missing.length ? 503 : 200 },
     )
   } catch {

@@ -17,6 +17,8 @@ A curated marketplace for independent fashion, beauty and handcraft creators in 
 
 ## Security model (read this before touching the database)
 
+> **Auth runs in the browser on purpose.** Sign-in, sign-up and password reset call Supabase Auth from the visitor's browser (`src/app/(auth)/auth-forms.tsx`), so Supabase's per-IP rate limits apply to each visitor. Routing them through server actions would make every request come from the server's IP and lock everyone out at once under load.
+
 All money logic lives in **Postgres functions**, not in the browser or even in Next.js:
 
 - Clients can never insert or update `orders`, `order_items`, `payments` or `payouts` directly; table privileges are revoked.
@@ -93,6 +95,7 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 ## Deploying to production
 
 1. **Supabase**
+   - In Project Settings → JWT Keys, **enable asymmetric JWT signing keys**. The proxy verifies sessions on every request with `getClaims()`, which is a local signature check with asymmetric keys but a network call with legacy HS256 secrets.
    - Create **separate** staging and production projects.
    - Run `supabase db push` against each.
    - In Auth → URL Configuration, set the Site URL to `https://your-domain` and add `https://your-domain/**` as a redirect URL.
@@ -107,7 +110,7 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
    ```sql
    select cron.schedule('expire-unpaid-orders', '*/5 * * * *', 'select public.expire_stale_orders()');
    ```
-7. **Monitoring.** Point an uptime checker at `/api/health`. In production it returns 503 with `missingConfig` until every launch-critical setting (support contact, live SSLCommerz, Resend, Cloudinary, cron secret) is set. Server errors are logged as structured JSON via `src/instrumentation.ts`. Add Sentry there if you want alerting.
+7. **Monitoring.** Point an uptime checker at `/api/health`. In production it returns 503 (`config: "incomplete"`) until every launch-critical setting is set: support contact, live SSLCommerz, Resend, Cloudinary and cron secret. Send `Authorization: Bearer $CRON_SECRET` to see which ones are missing. Server errors are logged as structured JSON via `src/instrumentation.ts`. Add Sentry there if you want alerting.
 
 ## Launch checklist
 
