@@ -8,7 +8,7 @@ export const metadata = { title: 'Payouts' }
 
 export default async function AdminPayoutsPage() {
   const supabase = await createClient()
-  const [{ data: creators }, { data: recent }] = await Promise.all([
+  const [{ data: creators }, { data: recent }, { data: allBalances }] = await Promise.all([
     supabase
       .from('creator_profiles')
       .select('user_id, shop_name, username, details:creator_payout_details(method, account_name, account_number, bank_name, branch_name)')
@@ -19,14 +19,14 @@ export default async function AdminPayoutsPage() {
       .select('id, amount, method, reference, paid_at, created_at, creator:creator_profiles(shop_name)')
       .order('created_at', { ascending: false })
       .limit(30),
+    supabase.rpc('admin_creator_balances'),
   ])
 
-  const balances = await Promise.all(
-    (creators ?? []).map(async (c) => {
-      const { data } = await supabase.rpc('creator_balance', { p_creator: c.user_id })
-      return { creator: c, balance: data?.[0] ?? { earned: 0, pending: 0, paid_out: 0, available: 0 } }
-    }),
-  )
+  const byCreator = new Map((allBalances ?? []).map((b) => [b.creator_id, b]))
+  const balances = (creators ?? []).map((c) => ({
+    creator: c,
+    balance: byCreator.get(c.user_id) ?? { earned: 0, pending: 0, paid_out: 0, available: 0 },
+  }))
   const owed = balances.filter((b) => Number(b.balance.available) > 0).sort((a, b) => Number(b.balance.available) - Number(a.balance.available))
 
   return (

@@ -306,6 +306,16 @@ describe('fulfilment, earnings and reviews', () => {
     expect(after).toEqual({ available: '760.00' })
   })
 
+  it('only admins can list all creator balances', async () => {
+    await expect(t.as(user(buyer), `select * from public.admin_creator_balances()`)).rejects.toThrow(/Not allowed/)
+    await expect(t.as(anon, `select * from public.admin_creator_balances()`)).rejects.toThrow(/permission denied/)
+    const admin = await t.createUser('admin3@example.com')
+    await t.makeAdmin(admin)
+    const rows = await t.as<{ creator_id: string; available: string }>(user(admin), `select * from public.admin_creator_balances()`)
+    const lifecycle = await t.sudo<{ user_id: string }>(`select user_id from public.creator_profiles where username = 'lifecycle'`)
+    expect(rows.find((r) => r.creator_id === lifecycle[0]!.user_id)?.available).toBe('760.00')
+  })
+
   it('admins can approve creators and set commission', async () => {
     const pending = await t.createCreator('approveme', { approve: false })
     const admin = await t.createUser('admin2@example.com')

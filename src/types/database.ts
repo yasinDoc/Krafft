@@ -303,6 +303,10 @@ export type Database = {
         Returns: { earned: number; pending: number; paid_out: number; available: number }[]
       }
       is_admin: { Args: Record<string, never>; Returns: boolean }
+      admin_creator_balances: {
+        Args: Record<string, never>
+        Returns: { creator_id: string; earned: number; pending: number; paid_out: number; available: number }[]
+      }
     }
     Enums: {
       app_role: 'buyer' | 'creator' | 'admin'

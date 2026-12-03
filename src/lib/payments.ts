@@ -1,4 +1,5 @@
 import 'server-only'
+import { after } from 'next/server'
 import { createSession, newTranId, validatePayment } from '@/lib/sslcommerz'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendOrderEmails } from '@/lib/email'
@@ -65,7 +66,7 @@ export async function handlePaymentCallback(
         console.error('[payments] confirm failed', tranId, error.message)
         return { orderId, status: 'failed' }
       }
-      if (order?.status === 'confirmed') await sendOrderEmails(order.id)
+      if (order?.status === 'confirmed') after(() => sendOrderEmails(order.id))
       return { orderId, status: 'paid' }
     }
     console.warn('[payments] validation rejected', tranId, v.raw.status)

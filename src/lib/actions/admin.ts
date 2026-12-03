@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth'
 import { sendCreatorStatusEmail } from '@/lib/email'
@@ -28,7 +29,7 @@ export async function reviewCreator(_prev: ActionState, formData: FormData): Pro
     .eq('user_id', creatorId)
   if (error) return { ok: false, error: userMessage(error) }
 
-  if (before?.status !== status) await sendCreatorStatusEmail(creatorId, status, note ?? null)
+  if (before?.status !== status) after(() => sendCreatorStatusEmail(creatorId, status, note ?? null))
   revalidatePath('/admin/creators')
   revalidatePath('/', 'layout')
   return { ok: true, message: 'Saved.' }

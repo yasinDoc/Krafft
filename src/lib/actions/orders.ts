@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth'
 import { sendOrderEmails } from '@/lib/email'
@@ -63,7 +64,7 @@ export async function placeOrder(
   revalidatePath('/orders')
 
   if (input.paymentMethod === 'cod') {
-    await sendOrderEmails(order.id)
+    after(() => sendOrderEmails(order.id))
     return { ok: true, data: { orderId: order.id, redirectUrl: `/orders/${order.id}?placed=1` } }
   }
 
