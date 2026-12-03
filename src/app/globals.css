@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --color-cream: #faf7f2;
+  --color-paper: #f5f0e8;
+  --color-ink: #1a1612;
+  --color-ink-soft: #3a332c;
+  --color-muted: #6f655b;
+  --color-line: #e8e2da;
+  --color-warm: #c8a882;
+  --color-accent: #b4471f;
+  --color-accent-dark: #963a18;
+  --color-accent-soft: #fdeee6;
+  --color-sage: #5f7253;
+  --color-sage-soft: #edf4ea;
+  --color-danger: #b42318;
+  --color-danger-soft: #fef3f2;
+  --color-gold: #8a6416;
+  --color-gold-soft: #fdf6e7;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(26 22 18 / 0.04), 0 8px 24px -12px rgb(26 22 18 / 0.12);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-cream text-ink font-sans antialiased;
+  }
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  input[type='number']::-webkit-inner-spin-button {
+    opacity: 1;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium tracking-[0.18em] uppercase text-accent;
+  }
+  .card {
+    @apply rounded-[var(--radius-card)] border border-line bg-white;
+  }
+  .field-input {
+    @apply h-11 w-full rounded-xl border border-line bg-white px-3.5 text-[15px] text-ink placeholder:text-muted/70 transition outline-none focus:border-accent focus:ring-3 focus:ring-accent/15 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:ring-danger/15;
+  }
+  .prose-legal {
+    @apply max-w-3xl space-y-4 text-[15px] leading-7 text-ink-soft;
+  }
+  .prose-legal h2 {
+    @apply pt-6 text-2xl font-semibold text-ink;
+  }
+  .prose-legal ul {
+    @apply list-disc space-y-1 pl-6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

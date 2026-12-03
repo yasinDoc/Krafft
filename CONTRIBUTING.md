@@ -1,5 +1,9 @@
 # Contributing Guidelines for Krafft Team
 
+## ✅ Quality gate
+
+CI blocks merges unless `npm run check` and `npm run build` pass. Run `npm run check` before pushing. Any change to the database goes in a **new** migration file plus a test in `tests/db/`.
+
 ## 🎯 Before You Start Coding
 
 1. **Read the README** — Understand the project structure and your role

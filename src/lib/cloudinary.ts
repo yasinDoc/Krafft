@@ -1,40 +1,31 @@
-const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
-const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
+import 'server-only'
+import { createHash } from 'node:crypto'
+import { publicEnv, serverEnv } from '@/lib/env'
 
-function getUploadConfig() {
-  if (!cloudName) {
-    throw new Error('Missing NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME')
+export const ALLOWED_FORMATS = 'jpg,jpeg,png,webp,heic,avif'
+export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+
+/**
+ * Signs a direct-to-Cloudinary upload for one user. Only signed uploads are
+ * accepted (configure the account with no unsigned presets), so random
+ * visitors cannot upload to our account. Signature: SHA-1 of the sorted params
+ * plus the API secret, per Cloudinary docs.
+ */
+export function signUpload(userId: string, kind: 'products' | 'shops') {
+  const env = serverEnv()
+  const cloudName = publicEnv().NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+  if (!cloudName || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
+    throw new Error('Image uploads are not configured.')
   }
-
-  if (!uploadPreset) {
-    throw new Error('Missing NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET')
+  const params = {
+    allowed_formats: ALLOWED_FORMATS,
+    folder: `krafft/${kind}/${userId}`,
+    timestamp: String(Math.floor(Date.now() / 1000)),
   }
-
-  return { cloudName, uploadPreset }
-}
-
-export async function uploadImageToCloudinary(file: File) {
-  const { cloudName: resolvedCloudName, uploadPreset: resolvedUploadPreset } = getUploadConfig()
-
-  const formData = new FormData()
-  formData.append('file', file)
-  formData.append('upload_preset', resolvedUploadPreset)
-
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${resolvedCloudName}/image/upload`, {
-    method: 'POST',
-    body: formData,
-  })
-
-  if (!response.ok) {
-    const errorBody = (await response.json().catch(() => null)) as { error?: { message?: string } } | null
-    throw new Error(errorBody?.error?.message ?? 'Cloudinary upload failed')
-  }
-
-  const data = (await response.json()) as { secure_url?: string }
-
-  if (!data.secure_url) {
-    throw new Error('Cloudinary response did not include an image URL')
-  }
-
-  return data.secure_url
+  const toSign = (Object.keys(params) as (keyof typeof params)[])
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join('&')
+  const signature = createHash('sha1').update(toSign + env.CLOUDINARY_API_SECRET).digest('hex')
+  return { cloudName, apiKey: env.CLOUDINARY_API_KEY, signature, ...params }
 }

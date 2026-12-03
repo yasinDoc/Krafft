@@ -38,5 +38,16 @@ build/
 
 # Misc
 .env*.local
-supabase/migrations/
+supabase/.temp/
+supabase/.branches/
 .vercel
+
+# Testing
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
