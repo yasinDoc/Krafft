@@ -1,26 +1,7 @@
 import type { NextConfig } from 'next'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-const supabaseHost = supabaseUrl ? new URL(supabaseUrl).host : '*.supabase.co'
-const sslcommerz = 'https://*.sslcommerz.com'
-
-const csp = [
-  "default-src 'self'",
-  // Next.js needs inline scripts for hydration; no third-party scripts are loaded.
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://res.cloudinary.com",
-  "font-src 'self'",
-  `connect-src 'self' https://${supabaseHost} wss://${supabaseHost} https://api.cloudinary.com${process.env.NODE_ENV === 'development' ? ' ws://localhost:*' : ''}`,
-  `form-action 'self' ${sslcommerz}`,
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "object-src 'none'",
-  ...(process.env.NODE_ENV === 'production' ? ['upgrade-insecure-requests'] : []),
-].join('; ')
-
+// The Content-Security-Policy (with a per-request nonce) is set in src/proxy.ts.
 const securityHeaders = [
-  { key: 'Content-Security-Policy', value: csp },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },

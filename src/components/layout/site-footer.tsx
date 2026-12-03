@@ -31,7 +31,7 @@ export function SiteFooter() {
         </FooterCol>
       </div>
       <div className="border-t border-cream/10">
-        <div className="container-page flex flex-col gap-2 py-6 text-xs text-cream/45 sm:flex-row sm:justify-between">
+        <div className="container-page flex flex-col gap-2 py-6 text-xs text-cream/65 sm:flex-row sm:justify-between">
           <p>
             © {new Date().getFullYear()} {site.legalName}. Made in {site.address}.
           </p>

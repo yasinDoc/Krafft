@@ -1,5 +1,6 @@
 'use server'
 
+import { invalidateCatalog } from '@/lib/cache'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
@@ -82,6 +83,7 @@ export async function updateShop(_prev: ActionState, formData: FormData): Promis
   if (error) return { ok: false, error: userMessage(error) }
   revalidatePath('/creator', 'layout')
   revalidatePath(`/shop/${viewer.creator!.username}`)
+  invalidateCatalog()
   return { ok: true, message: 'Shop updated.' }
 }
 
@@ -157,6 +159,7 @@ export async function saveProduct(_prev: ActionState, formData: FormData): Promi
   revalidatePath('/creator/products')
   revalidatePath(`/products/${id}`)
   revalidatePath('/products')
+  invalidateCatalog()
   revalidatePath('/')
   redirect(`/creator/products?saved=${id}`)
 }
@@ -173,6 +176,7 @@ export async function archiveProduct(productId: string): Promise<ActionState> {
   if (error) return { ok: false, error: userMessage(error) }
   revalidatePath('/creator/products')
   revalidatePath(`/products/${productId}`)
+  invalidateCatalog()
   return { ok: true, message: 'Product archived.' }
 }
 

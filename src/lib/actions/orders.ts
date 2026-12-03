@@ -1,5 +1,6 @@
 'use server'
 
+import { invalidateCatalog } from '@/lib/cache'
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { z } from 'zod'
@@ -62,6 +63,7 @@ export async function placeOrder(
   }
 
   revalidatePath('/orders')
+  invalidateCatalog() // stock changed
 
   if (input.paymentMethod === 'cod') {
     after(() => sendOrderEmails(order.id))
@@ -103,6 +105,7 @@ export async function cancelOrder(orderId: string): Promise<ActionState> {
   if (error) return { ok: false, error: userMessage(error) }
   revalidatePath(`/orders/${orderId}`)
   revalidatePath('/orders')
+  invalidateCatalog() // stock released
   return { ok: true, message: 'Your order has been cancelled.' }
 }
 
@@ -131,5 +134,6 @@ export async function submitReview(_prev: ActionState, formData: FormData): Prom
     }
   }
   revalidatePath(`/products/${parsed.data.productId}`)
+  invalidateCatalog()
   return { ok: true, message: 'Thanks for your review!' }
 }

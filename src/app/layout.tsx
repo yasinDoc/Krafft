@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { headers } from 'next/headers'
 import { DM_Sans, Playfair_Display } from 'next/font/google'
 import { Toaster } from 'sonner'
 import { CartProvider } from '@/components/cart/cart-provider'
@@ -41,7 +42,11 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Reading the per-request CSP nonce (set in src/proxy.ts) makes every page
+  // render dynamically, which nonces require: a statically prerendered page
+  // would ship scripts without the nonce and the CSP would block them.
+  await headers()
   return (
     <html lang="en" className={`${playfair.variable} ${dmSans.variable}`}>
       <body className="min-h-dvh">

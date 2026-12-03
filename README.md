@@ -13,7 +13,7 @@ A curated marketplace for independent fashion, beauty and handcraft creators in 
 | **Buyers** | Browse, search (Postgres full-text), category filters, product pages with reviews and JSON-LD, shop pages, persistent cart with live price and stock re-check, checkout with SSLCommerz or COD, order tracking per item, cancel unpaid orders, verified-purchase reviews |
 | **Creators** | Onboarding, shop profile with avatar/banner, product CRUD with signed Cloudinary uploads, drafts/active/paused, order fulfilment (courier + tracking), earnings and balance, private payout details |
 | **Admin** | Approve/reject/suspend shops, per-shop commission, moderate products, cancel/refund orders, mark deliveries, record payouts against balances, 30-day GMV and commission |
-| **Platform** | Auth (email + password, confirmation, reset), route protection, security headers + CSP, sitemap, robots, OG image, health check, cron to expire unpaid orders, transactional emails, structured error logging |
+| **Platform** | Auth (email + password, confirmation, reset), route protection, nonce-based CSP + security headers, cached catalog reads with tag invalidation, sitemap, robots, OG image, health check, cron to expire unpaid orders, transactional emails, structured error logging |
 
 ## Security model (read this before touching the database)
 
@@ -27,6 +27,8 @@ All money logic lives in **Postgres functions**, not in the browser or even in N
 - Reviews require a delivered purchase.
 
 `tests/db/security.test.ts` runs the **real migration** in PGlite (Postgres in WebAssembly) and attempts each attack as a normal user. It runs in CI on every PR.
+
+Browser-side: every page gets a fresh CSP nonce from `src/proxy.ts`, so injected scripts can't run. The Playwright suite in `e2e/` checks the nonce, hydration, auth redirects, open-redirect protection and WCAG 2.1 AA (axe) on desktop and mobile. See [SECURITY.md](SECURITY.md).
 
 ## Project structure
 
@@ -73,8 +75,9 @@ cp .env.example .env.local      # fill in Supabase URL/keys at minimum
 
 ```bash
 npm run dev        # http://localhost:3000
-npm run check      # typecheck + lint + all tests
+npm run check      # typecheck + lint + unit/DB tests
 npm run build
+npx playwright install chromium && npm run test:e2e   # browser + accessibility tests (after build)
 ```
 
 Without SSLCommerz keys, checkout offers cash on delivery only. Without Resend, emails are logged to the console.
@@ -125,7 +128,8 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 | `npm run typecheck` | `tsc --noEmit` (run `npx next typegen` first on a fresh clone) |
 | `npm run lint` | ESLint (Next core-web-vitals + TS) |
 | `npm test` | Vitest: unit + database security tests |
-| `npm run check` | All of the above except build |
+| `npm run test:e2e` | Playwright smoke + axe accessibility tests against `next start` (run `npm run build` first) |
+| `npm run check` | Typecheck, lint, unit and DB tests |
 | `npm run db:types` | Regenerate `src/types/database.ts` from a local Supabase |
 
 Team workflow and branch conventions: [docs/TEAM_WORKFLOW.md](docs/TEAM_WORKFLOW.md) · [CONTRIBUTING.md](CONTRIBUTING.md)

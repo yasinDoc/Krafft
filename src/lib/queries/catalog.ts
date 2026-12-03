@@ -1,5 +1,8 @@
 import 'server-only'
+import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
+import { CATALOG_TAG, CATALOG_TTL } from '@/lib/cache'
+import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
 import type { Enums } from '@/types/database'
 
@@ -21,7 +24,13 @@ const CARD_SELECT =
 
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc'
 
-export async function listProducts(opts: {
+const cached = <A extends unknown[], R>(fn: (...args: A) => Promise<R>, key: string) =>
+  unstable_cache(fn, [key], { tags: [CATALOG_TAG], revalidate: CATALOG_TTL })
+
+/** Public catalog listing. Cached across requests; invalidated by invalidateCatalog(). */
+export const listProducts = cached(listProductsUncached, 'listProducts')
+
+async function listProductsUncached(opts: {
   category?: Enums<'product_category'>
   q?: string
   sort?: ProductSort
@@ -29,7 +38,7 @@ export async function listProducts(opts: {
   creatorId?: string
   limit?: number
 }) {
-  const supabase = await createClient()
+  const supabase = createPublicClient()
   const limit = opts.limit ?? PAGE_SIZE
   const page = Math.max(1, opts.page ?? 1)
 
@@ -60,9 +69,8 @@ export async function listProducts(opts: {
   return { products: (data ?? []) as unknown as ProductCardData[], total: count ?? 0, page, pageSize: limit }
 }
 
-export const getProduct = cache(async (id: string) => {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null
-  const supabase = await createClient()
+const getProductCached = cached(async (id: string) => {
+  const supabase = createPublicClient()
   const { data, error } = await supabase
     .from('products')
     .select(
@@ -72,10 +80,16 @@ export const getProduct = cache(async (id: string) => {
     .maybeSingle()
   if (error) throw error
   return data
+}, 'getProduct')
+
+/** Public product (live products of approved shops only). Deduped per request + cached. */
+export const getProduct = cache(async (id: string) => {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null
+  return getProductCached(id)
 })
 
-export async function getProductReviews(productId: string) {
-  const supabase = await createClient()
+export const getProductReviews = cached(async (productId: string) => {
+  const supabase = createPublicClient()
   const [{ data: reviews }, { data: rating }] = await Promise.all([
     supabase
       .from('public_reviews')
@@ -86,10 +100,10 @@ export async function getProductReviews(productId: string) {
     supabase.from('product_ratings').select('average, count').eq('product_id', productId).maybeSingle(),
   ])
   return { reviews: reviews ?? [], rating: rating ?? null }
-}
+}, 'getProductReviews')
 
-export const getShop = cache(async (username: string) => {
-  const supabase = await createClient()
+const getShopCached = cached(async (username: string) => {
+  const supabase = createPublicClient()
   const { data, error } = await supabase
     .from('creator_profiles')
     .select('user_id, username, shop_name, bio, location, avatar_url, banner_url, status, created_at')
@@ -98,7 +112,9 @@ export const getShop = cache(async (username: string) => {
     .maybeSingle()
   if (error) throw error
   return data
-})
+}, 'getShop')
+
+export const getShop = cache((username: string) => getShopCached(username.toLowerCase().slice(0, 30)))
 
 /** Current price/stock for cart lines. Only returns purchasable products. */
 export async function getCartProducts(ids: string[]) {

@@ -1,5 +1,6 @@
 'use server'
 
+import { invalidateCatalog } from '@/lib/cache'
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { z } from 'zod'
@@ -32,6 +33,7 @@ export async function reviewCreator(_prev: ActionState, formData: FormData): Pro
   if (before?.status !== status) after(() => sendCreatorStatusEmail(creatorId, status, note ?? null))
   revalidatePath('/admin/creators')
   revalidatePath('/', 'layout')
+  invalidateCatalog()
   return { ok: true, message: 'Saved.' }
 }
 
@@ -42,6 +44,7 @@ export async function adminSetProductStatus(productId: string, status: 'archived
   if (error) return { ok: false, error: userMessage(error) }
   revalidatePath('/admin/products')
   revalidatePath(`/products/${productId}`)
+  invalidateCatalog()
   return { ok: true, message: status === 'archived' ? 'Product removed from the marketplace.' : 'Product paused.' }
 }
 
@@ -51,6 +54,7 @@ export async function adminCancelOrder(orderId: string): Promise<ActionState> {
   const { error } = await supabase.rpc('cancel_order', { p_order: orderId })
   if (error) return { ok: false, error: userMessage(error) }
   revalidatePath('/admin/orders')
+  invalidateCatalog()
   return { ok: true, message: 'Order cancelled. If it was paid online, issue the refund in the SSLCommerz merchant panel.' }
 }
 

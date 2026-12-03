@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { MapPin, ShieldCheck, Truck } from 'lucide-react'
@@ -41,10 +42,11 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
   if (!product) notFound()
   const creator = product.creator as unknown as Creator
 
-  const [{ reviews, rating }, more, viewer] = await Promise.all([
+  const [{ reviews, rating }, more, viewer, requestHeaders] = await Promise.all([
     getProductReviews(product.id),
     listProducts({ creatorId: creator.user_id, limit: 5 }),
     getViewer(),
+    headers(),
   ])
   const moreFromShop = more.products.filter((p) => p.id !== product.id).slice(0, 4)
 
@@ -82,6 +84,7 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
     <div className="container-page py-8">
       <script
         type="application/ld+json"
+        nonce={requestHeaders.get('x-nonce') ?? undefined}
         // JSON-LD: escape '<' so user content can't close the script tag.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
