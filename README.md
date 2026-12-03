@@ -106,10 +106,7 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 3. **SSLCommerz.** Apply for a merchant account (you'll need the trade licence, the legal pages and a live site). In the merchant panel, set the IPN URL to `https://your-domain/api/payments/sslcommerz/ipn`. Test with `SSLCOMMERZ_SANDBOX=true` first.
 4. **Resend.** Verify your sending domain (SPF/DKIM) and set `EMAIL_FROM`.
 5. **Vercel.** Import the repo, set every variable from `.env.example` for Production and Preview (Preview points at the staging Supabase), and deploy. The region is `sin1` (Singapore, closest to Dhaka).
-6. **Cron.** `vercel.json` runs `/api/cron/expire-orders` every 10 minutes, which needs Vercel Pro. On Hobby, use Supabase `pg_cron` instead:
-   ```sql
-   select cron.schedule('expire-unpaid-orders', '*/5 * * * *', 'select public.expire_stale_orders()');
-   ```
+6. **Cron.** Unpaid online orders expire every 5 minutes inside the database (`pg_cron`, set up by migration `20261204020000`). `vercel.json` also calls `/api/cron/expire-orders` once a day as a backup; daily is the most frequent schedule Vercel's Hobby plan allows, and anything more frequent fails the deployment.
 7. **Monitoring.** Point an uptime checker at `/api/health`. In production it returns 503 (`config: "incomplete"`) until every launch-critical setting is set: support contact, live SSLCommerz, Resend, Cloudinary and cron secret. Send `Authorization: Bearer $CRON_SECRET` to see which ones are missing. Server errors are logged as structured JSON via `src/instrumentation.ts`. Add Sentry there if you want alerting.
 
 ## Launch checklist
