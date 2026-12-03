@@ -14,7 +14,8 @@ test.describe('public pages', () => {
 
       const res = await page.goto(path)
       expect(res?.status()).toBe(200)
-      await expect(page.locator('h1')).toBeVisible()
+      // Role queries skip React's hidden streaming placeholder (a transient duplicate <h1>).
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
       const a11y = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
       expect(a11y.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([])
