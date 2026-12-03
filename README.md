@@ -107,11 +107,11 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
    ```sql
    select cron.schedule('expire-unpaid-orders', '*/5 * * * *', 'select public.expire_stale_orders()');
    ```
-7. **Monitoring.** Point an uptime checker at `/api/health`. Server errors are logged as structured JSON via `src/instrumentation.ts`. Add Sentry there if you want alerting.
+7. **Monitoring.** Point an uptime checker at `/api/health`. In production it returns 503 with `missingConfig` until every launch-critical setting (support contact, live SSLCommerz, Resend, Cloudinary, cron secret) is set. Server errors are logged as structured JSON via `src/instrumentation.ts`. Add Sentry there if you want alerting.
 
 ## Launch checklist
 
-- [ ] Legal pages (`/terms`, `/privacy`, `/refunds`, `/seller-terms`) reviewed by a lawyer; support email/phone in `src/lib/site.ts` set to real values
+- [ ] Legal pages (`/terms`, `/privacy`, `/refunds`, `/seller-terms`) reviewed by a lawyer; `NEXT_PUBLIC_SUPPORT_EMAIL` / `NEXT_PUBLIC_SUPPORT_PHONE` set, and `/api/health` returns `ok` in production
 - [ ] Trade licence and e-commerce registration (DBID) in place
 - [ ] SSLCommerz live credentials; one real end-to-end payment and refund tested
 - [ ] First 30 creators onboarded and approved before public launch
