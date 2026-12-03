@@ -13,3 +13,10 @@ Please **do not** open a public GitHub issue for security problems. Email **supp
 - **Uploads** are signed server-side and scoped to the uploader's folder; the database accepts only Cloudinary URLs.
 - **Secrets** (service role key, payment and email credentials) are server-only and validated at startup (`src/lib/env.ts`).
 - **Dependencies** are audited in CI (`npm audit --audit-level=high`) and kept current by Dependabot.
+
+## Supabase advisor status
+
+`npx supabase db advisors --remote` reports no errors. The remaining warnings are intentional:
+
+- `place_order`, `cancel_order`, `update_fulfillment`, `get_creator_order_items`, `creator_balance` and `admin_creator_balances` are the app's API. They run with elevated rights on purpose, because clients have no direct write access to money tables, and each one checks `auth.uid()` or `is_admin()` itself (covered by `tests/db/security.test.ts`).
+- `is_admin` and `has_delivered_purchase` are used inside RLS policies, so the querying roles must be able to execute them. They only reveal facts about the caller.

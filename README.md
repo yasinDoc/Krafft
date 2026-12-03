@@ -71,7 +71,7 @@ cp .env.example .env.local      # fill in Supabase URL/keys at minimum
 **Database: pick one.**
 
 - Local: `npx supabase start` applies `supabase/migrations` and `seed.sql`. Demo logins are `riya@krafft.test`, `nila@krafft.test` and `admin@krafft.test` with password `krafft-dev-only`.
-- Hosted: `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
+- Hosted: `npx supabase link --project-ref <ref>`, then `npx supabase db push --remote`.
 
 > The old `supabase/schema.sql` is replaced by `migrations/20261203000000_init.sql`. If a dev project already has the old tables, reset it (`supabase db reset --linked`) before pushing. There's no production data to preserve yet.
 
@@ -97,7 +97,7 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 1. **Supabase**
    - In Project Settings → JWT Keys, **enable asymmetric JWT signing keys**. The proxy verifies sessions on every request with `getClaims()`, which is a local signature check with asymmetric keys but a network call with legacy HS256 secrets.
    - Create **separate** staging and production projects.
-   - Run `supabase db push` against each.
+   - Run `supabase db push --remote` against each.
    - In Auth → URL Configuration, set the Site URL to `https://your-domain` and add `https://your-domain/**` as a redirect URL.
    - In Auth → Email Templates, paste `supabase/templates/*.html`.
    - In Auth → SMTP, set up custom SMTP (Resend) so emails don't hit Supabase's built-in rate limit.

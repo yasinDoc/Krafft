@@ -192,6 +192,7 @@ export type Database = {
           buyer_id: string
           rating: number
           comment: string | null
+          reviewer_name: string
         } & Timestamps
         Insert: { product_id: string; buyer_id: string; rating: number; comment?: string | null }
         Update: { rating?: number; comment?: string | null }
