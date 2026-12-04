@@ -42,6 +42,11 @@ describe('productSchema', () => {
       productSchema.safeParse({ ...base, images: ['https://res.cloudinary.com/krafft/image/upload/v1/a.jpg'] }).success,
     ).toBe(true)
   })
+  it('accepts optional photo descriptions up to 200 characters', () => {
+    expect(productSchema.parse(base).imageAlts).toEqual([])
+    expect(productSchema.parse({ ...base, imageAlts: ['  Indigo quilt on a bed  '] }).imageAlts).toEqual(['Indigo quilt on a bed'])
+    expect(productSchema.safeParse({ ...base, imageAlts: ['x'.repeat(201)] }).success).toBe(false)
+  })
   it('rejects bad prices and statuses', () => {
     expect(productSchema.safeParse({ ...base, price: '5' }).success).toBe(false)
     expect(productSchema.safeParse({ ...base, status: 'archived' }).success).toBe(false)

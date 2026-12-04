@@ -121,12 +121,14 @@ export async function saveProduct(_prev: ActionState, formData: FormData): Promi
   const viewer = await requireCreatorViewer()
   const productId = formData.get('productId')
   let images: unknown = []
+  let imageAlts: unknown = []
   try {
     images = JSON.parse(String(formData.get('images') ?? '[]'))
+    imageAlts = JSON.parse(String(formData.get('imageAlts') ?? '[]'))
   } catch {
     /* validated below */
   }
-  const parsed = productSchema.safeParse({ ...Object.fromEntries(formData), images })
+  const parsed = productSchema.safeParse({ ...Object.fromEntries(formData), images, imageAlts })
   if (!parsed.success) return { ok: false, error: 'Please check the form.', fields: fieldErrors(parsed.error) }
   const p = parsed.data
   if (p.images.some((url) => !isOwnUpload(url, { userId: viewer.id, kind: 'products', cloudName: cloudName() }))) {
@@ -144,6 +146,8 @@ export async function saveProduct(_prev: ActionState, formData: FormData): Promi
     stock: p.stock,
     status: p.status,
     images: p.images,
+    // Keep descriptions aligned with photos (one per photo, '' when none).
+    image_alts: p.images.map((_, i) => p.imageAlts[i] ?? ''),
   }
 
   const supabase = await createClient()

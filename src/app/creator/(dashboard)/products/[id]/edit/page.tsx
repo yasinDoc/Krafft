@@ -15,7 +15,7 @@ export default async function EditProductPage({ params }: PageProps<'/creator/pr
   const supabase = await createClient()
   const { data: product } = await supabase
     .from('products')
-    .select('id, title, description, price, category, stock, status, images')
+    .select('id, title, description, price, category, stock, status, images, image_alts')
     .eq('id', id)
     .eq('creator_id', userId)
     .maybeSingle()

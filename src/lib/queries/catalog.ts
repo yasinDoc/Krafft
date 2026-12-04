@@ -13,6 +13,7 @@ export type ProductCardData = {
   title: string
   price: number
   images: string[]
+  image_alts: string[]
   category: Enums<'product_category'>
   status: Enums<'product_status'>
   stock: number
@@ -20,7 +21,7 @@ export type ProductCardData = {
 }
 
 const CARD_SELECT =
-  'id, title, price, images, category, status, stock, creator:creator_profiles!inner(user_id, username, shop_name, location)'
+  'id, title, price, images, image_alts, category, status, stock, creator:creator_profiles!inner(user_id, username, shop_name, location)'
 
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc'
 
@@ -74,7 +75,7 @@ const getProductCached = cached(async (id: string) => {
   const { data, error } = await supabase
     .from('products')
     .select(
-      'id, title, description, price, images, category, status, stock, created_at, creator_id, creator:creator_profiles!inner(user_id, username, shop_name, location, bio, avatar_url, status)',
+      'id, title, description, price, images, image_alts, category, status, stock, created_at, creator_id, creator:creator_profiles!inner(user_id, username, shop_name, location, bio, avatar_url, status)',
     )
     .eq('id', id)
     .maybeSingle()

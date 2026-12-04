@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { ImageOff } from 'lucide-react'
 import { cn } from '@/components/ui/utils'
 
-export function Gallery({ images, title }: { images: string[]; title: string }) {
+export function Gallery({ images, title, alts = [] }: { images: string[]; title: string; alts?: string[] }) {
   const [active, setActive] = useState(0)
   const current = images[active]
 
@@ -22,7 +22,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-paper">
         <Image
           src={current}
-          alt={`${title} — photo ${active + 1} of ${images.length}`}
+          alt={alts[active] || `${title} — photo ${active + 1} of ${images.length}`}
           fill
           priority
           sizes="(min-width: 1024px) 50vw, 100vw"

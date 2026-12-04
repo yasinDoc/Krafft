@@ -302,3 +302,16 @@ describe('account deletion (P2-5)', () => {
     expect(await t.as(anon, `select 1 from public.products where creator_id = $1`, [c.id])).toHaveLength(0)
   })
 })
+
+describe('photo descriptions (P2-8)', () => {
+  it('creators can describe their photos; descriptions are public', async () => {
+    const c = await t.createCreator('alttext')
+    await t.as(user(c.id), `update public.products set image_alts = $2 where id = $1`, [c.productId, ['Indigo kantha quilt folded on a chair']])
+    expect(await t.as(anon, `select image_alts from public.products where id = $1`, [c.productId])).toEqual([
+      { image_alts: ['Indigo kantha quilt folded on a chair'] },
+    ])
+    await expect(
+      t.as(user(c.id), `update public.products set image_alts = $2 where id = $1`, [c.productId, Array(9).fill('x')]),
+    ).rejects.toThrow(/check constraint/)
+  })
+})

@@ -38,11 +38,16 @@ export function ImageUploader({
   onChange,
   max = 8,
   error,
+  alts,
+  onAltChange,
 }: {
   value: string[]
   onChange: (urls: string[]) => void
   max?: number
   error?: string
+  /** Optional per-photo descriptions (alt text), keyed by URL. */
+  alts?: Record<string, string>
+  onAltChange?: (url: string, text: string) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(0)
@@ -84,26 +89,38 @@ export function ImageUploader({
     <div>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
         {value.map((url, i) => (
-          <div key={url} className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-paper">
-            <Image src={url} alt={`Photo ${i + 1}`} fill sizes="160px" className="object-cover" />
-            {i === 0 && (
-              <span className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-medium text-cream">
-                Cover
-              </span>
-            )}
-            <div className="absolute inset-x-1.5 top-1.5 flex justify-between opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-              <div className="flex gap-1">
-                <IconBtn label="Move left" disabled={i === 0} onClick={() => move(i, i - 1)}>
-                  <ArrowLeft className="size-3.5" />
-                </IconBtn>
-                <IconBtn label="Move right" disabled={i === value.length - 1} onClick={() => move(i, i + 1)}>
-                  <ArrowRight className="size-3.5" />
+          <div key={url} className="space-y-1.5">
+            <div key={url} className="group relative aspect-square overflow-hidden rounded-xl border border-line bg-paper">
+              <Image src={url} alt={alts?.[url] || `Photo ${i + 1}`} fill sizes="160px" className="object-cover" />
+              {i === 0 && (
+                <span className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-medium text-cream">
+                  Cover
+                </span>
+              )}
+              <div className="absolute inset-x-1.5 top-1.5 flex justify-between opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                <div className="flex gap-1">
+                  <IconBtn label="Move left" disabled={i === 0} onClick={() => move(i, i - 1)}>
+                    <ArrowLeft className="size-3.5" />
+                  </IconBtn>
+                  <IconBtn label="Move right" disabled={i === value.length - 1} onClick={() => move(i, i + 1)}>
+                    <ArrowRight className="size-3.5" />
+                  </IconBtn>
+                </div>
+                <IconBtn label="Remove photo" onClick={() => onChange(value.filter((_, j) => j !== i))}>
+                  <X className="size-3.5" />
                 </IconBtn>
               </div>
-              <IconBtn label="Remove photo" onClick={() => onChange(value.filter((_, j) => j !== i))}>
-                <X className="size-3.5" />
-              </IconBtn>
             </div>
+            {onAltChange && (
+              <input
+                value={alts?.[url] ?? ''}
+                onChange={(e) => onAltChange(url, e.target.value)}
+                maxLength={200}
+                placeholder="Describe this photo"
+                aria-label={`Description for photo ${i + 1}`}
+                className="h-8 w-full rounded-lg border border-line bg-white px-2 text-xs outline-none focus:border-accent"
+              />
+            )}
           </div>
         ))}
         {Array.from({ length: uploading }).map((_, i) => (

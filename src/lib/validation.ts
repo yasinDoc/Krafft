@@ -106,6 +106,7 @@ export const productSchema = z.object({
   stock: z.coerce.number({ message: 'Enter stock.' }).int('Stock must be a whole number.').min(0).max(100_000),
   status: z.enum(['draft', 'active', 'paused']),
   images: z.array(cloudinaryUrl).max(8, 'Up to 8 photos.'),
+  imageAlts: z.array(z.string().trim().max(200, 'Photo descriptions must be at most 200 characters.')).max(8).default([]),
 })
 
 export const cartLineSchema = z.object({
