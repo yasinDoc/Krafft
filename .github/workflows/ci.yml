@@ -66,3 +66,48 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  e2e-flows:
+    name: Signed-in flows on local Supabase (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SITE_URL: http://localhost:3100
+      E2E_FLOWS: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      # Applies every migration + supabase/seed.sql to a throwaway local stack.
+      - run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+      - name: Export local Supabase keys
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/sb.env"
+          get() { grep -E "^$1=" "$RUNNER_TEMP/sb.env" | head -1 | cut -d= -f2- | tr -d '"'; }
+          url=$(get API_URL)
+          anon=$(get ANON_KEY); [ -n "$anon" ] || anon=$(get PUBLISHABLE_KEY)
+          svc=$(get SERVICE_ROLE_KEY); [ -n "$svc" ] || svc=$(get SECRET_KEY)
+          test -n "$url" && test -n "$anon" && test -n "$svc"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$svc"
+          } >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npx playwright test e2e/flows.spec.ts --project=desktop
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-flows-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

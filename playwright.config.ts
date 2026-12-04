@@ -14,6 +14,8 @@ const env = {
 
 export default defineConfig({
   testDir: './e2e',
+  // Signed-in flows need a local Supabase stack (CI job e2e-flows).
+  testIgnore: process.env.E2E_FLOWS ? [] : ['**/flows.spec.ts'],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

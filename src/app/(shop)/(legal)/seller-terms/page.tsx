@@ -8,7 +8,7 @@ export default function SellerTermsPage() {
   return (
     <>
       <h1 className="text-5xl font-semibold text-ink">Seller agreement</h1>
-      <p className="text-sm text-muted">Last updated: 3 December 2026</p>
+      <p className="text-sm text-muted">Last updated: 5 December 2026</p>
       <p>
         This agreement applies to creators selling on Krafft, in addition to our general Terms of Service.
       </p>
@@ -22,8 +22,9 @@ export default function SellerTermsPage() {
       <ul>
         <li>Joining and listing are free.</li>
         <li>
-          Krafft charges a commission of {Math.round(DEFAULT_COMMISSION_RATE * 100)}% of the item price on each sale
-          (delivery charges excluded). Your rate is shown in your dashboard and any change is notified 30 days ahead.
+          Krafft charges a commission of {Math.round(DEFAULT_COMMISSION_RATE * 100)}% of the item price on each sale.
+          Delivery fees are not commissioned: you ship each parcel with your own courier account and keep the delivery
+          fee the buyer paid for it. Your rate is shown in your dashboard and any change is notified 30 days ahead.
         </li>
         <li>Krafft pays online payment gateway fees.</li>
       </ul>
@@ -39,10 +40,20 @@ export default function SellerTermsPage() {
         <li>Package items securely. You are responsible for items until they are delivered.</li>
         <li>Mark items as delivered only once the buyer has received them.</li>
       </ul>
-      <h2>5. Payouts</h2>
+      <h2>5. Payments, payouts and settlement</h2>
       <ul>
-        <li>Earnings become available once an item is delivered.</li>
-        <li>Payouts are made at least every 7 days to your bKash, Nagad or bank account.</li>
+        <li>
+          <strong>Online payments</strong> (bKash, Nagad, cards via SSLCommerz) are received by Krafft. Once an item is
+          delivered, Krafft owes you the item price minus commission, plus the delivery fee.
+        </li>
+        <li>
+          <strong>Cash on delivery</strong> is collected by your courier and paid to you. You owe Krafft the commission on
+          those items once they are delivered.
+        </li>
+        <li>
+          Both are netted in your Earnings page. When Krafft owes you, we pay out at least every 7 days to your bKash,
+          Nagad or bank account. When you owe Krafft, please settle within 7 days by bKash, Nagad or bank transfer.
+        </li>
         <li>Refunds for faulty or misdescribed items are deducted from your balance.</li>
       </ul>
       <h2>6. Suspension</h2>

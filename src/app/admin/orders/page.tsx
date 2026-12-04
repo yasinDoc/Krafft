@@ -5,7 +5,7 @@ import { Pagination } from '@/components/ui/pagination'
 import { cn } from '@/components/ui/utils'
 import { formatDateTime, formatTk } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
-import { CancelOrderButton, MarkDeliveredButton } from './order-buttons'
+import { CancelOrderButton, MarkDeliveredButton, MarkRefundedForm } from './order-buttons'
 
 export const metadata = { title: 'Orders' }
 
@@ -29,13 +29,14 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<'/admi
   let query = supabase
     .from('orders')
     .select(
-      'id, order_number, status, payment_status, payment_method, total, created_at, shipping_name, shipping_phone, shipping_city, order_items(id, product_title, quantity, fulfillment_status, courier, tracking_number, creator:creator_profiles(shop_name))',
+      'id, order_number, status, payment_status, payment_method, total, created_at, refund_due_at, refunded_at, refund_reference, shipping_name, shipping_phone, shipping_city, order_items(id, product_title, quantity, fulfillment_status, courier, tracking_number, creator:creator_profiles(shop_name))',
       { count: 'exact' },
     )
     .in('status', [...FILTERS[key].status])
     .order('created_at', { ascending: false })
     .range((page - 1) * PAGE, page * PAGE - 1)
-  if (key === 'refund') query = query.eq('payment_status', 'paid')
+  // Refund due = a paid order was cancelled and nobody has recorded the refund yet.
+  if (key === 'refund') query = query.not('refund_due_at', 'is', null).is('refunded_at', null)
   if (q) query = query.ilike('order_number', `%${q.replace(/[%_]/g, '')}%`)
   const { data: orders, count, error } = await query
   if (error) throw error
@@ -83,6 +84,20 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<'/admi
                   {(o.status === 'confirmed' || o.status === 'pending_payment') && <CancelOrderButton orderId={o.id} paid={o.payment_status === 'paid'} />}
                 </div>
               </div>
+              {o.refund_due_at && !o.refunded_at && (
+                <div className="mt-3 rounded-xl border border-danger/20 bg-danger-soft p-4">
+                  <p className="text-danger">
+                    <strong>Refund of {formatTk(o.total)} due</strong> since {formatDateTime(o.refund_due_at)}. Send it in the
+                    SSLCommerz merchant panel, then record the refund reference:
+                  </p>
+                  <MarkRefundedForm orderId={o.id} />
+                </div>
+              )}
+              {o.refunded_at && (
+                <p className="mt-3 text-sage">
+                  Refunded {formatDateTime(o.refunded_at)} · ref <span className="font-mono">{o.refund_reference}</span>
+                </p>
+              )}
               <ul className="mt-3 divide-y divide-line rounded-xl bg-paper px-4">
                 {o.order_items.map((i) => {
                   const creator = i.creator as unknown as { shop_name: string } | null

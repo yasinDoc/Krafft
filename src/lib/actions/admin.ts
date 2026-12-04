@@ -55,7 +55,24 @@ export async function adminCancelOrder(orderId: string): Promise<ActionState> {
   if (error) return { ok: false, error: userMessage(error) }
   revalidatePath('/admin/orders')
   invalidateCatalog()
-  return { ok: true, message: 'Order cancelled. If it was paid online, issue the refund in the SSLCommerz merchant panel.' }
+  return {
+    ok: true,
+    message: 'Order cancelled. If it was paid online, it now shows under "Needs refund" until you record the refund.',
+  }
+}
+
+/** After sending the refund in the SSLCommerz merchant panel, record its reference here. */
+export async function markRefunded(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await admin()
+  const parsed = z
+    .object({ orderId: z.uuid(), reference: z.string().trim().min(3, 'Enter the refund reference.').max(120) })
+    .safeParse(Object.fromEntries(formData))
+  if (!parsed.success) return { ok: false, error: 'Please check the form.', fields: fieldErrors(parsed.error) }
+  const { error } = await supabase.rpc('mark_refunded', { p_order: parsed.data.orderId, p_reference: parsed.data.reference })
+  if (error) return { ok: false, error: userMessage(error) }
+  revalidatePath('/admin/orders')
+  revalidatePath('/admin')
+  return { ok: true, message: 'Refund recorded.' }
 }
 
 export async function adminMarkDelivered(itemId: string): Promise<ActionState> {
@@ -76,12 +93,16 @@ export async function recordPayout(_prev: ActionState, formData: FormData): Prom
   const { data: balance, error: balError } = await supabase.rpc('creator_balance', { p_creator: p.creatorId })
   if (balError) return { ok: false, error: userMessage(balError) }
   const available = Number(balance?.[0]?.available ?? 0)
-  if (p.amount > available + 0.001) {
-    return { ok: false, error: `Amount exceeds the available balance (৳${available}).`, fields: { amount: 'Too high.' } }
+  // Payouts can't exceed what Krafft owes; collections can't exceed what the creator owes.
+  const limit = p.kind === 'payout' ? available : -available
+  if (p.amount > limit + 0.001) {
+    const what = p.kind === 'payout' ? 'Krafft owes this creator' : 'this creator owes Krafft'
+    return { ok: false, error: `Amount is more than ${what} (৳${Math.max(0, limit)}).`, fields: { amount: 'Too high.' } }
   }
 
   const { error } = await supabase.from('payouts').insert({
     creator_id: p.creatorId,
+    kind: p.kind,
     amount: Math.round(p.amount * 100) / 100,
     method: p.method,
     reference: p.reference ?? null,
@@ -92,5 +113,5 @@ export async function recordPayout(_prev: ActionState, formData: FormData): Prom
   })
   if (error) return { ok: false, error: userMessage(error) }
   revalidatePath('/admin/payouts')
-  return { ok: true, message: 'Payout recorded.' }
+  return { ok: true, message: p.kind === 'payout' ? 'Payout recorded.' : 'Collection recorded.' }
 }

@@ -2,12 +2,14 @@
 
 import { invalidateCatalog } from '@/lib/cache'
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth'
 import { signUpload } from '@/lib/cloudinary'
 import { isOwnUpload } from '@/lib/image-ownership'
 import { userMessage, type ActionState } from '@/lib/errors'
+import { sendOrderSms } from '@/lib/sms'
 import { createClient } from '@/lib/supabase/server'
 import {
   fieldErrors,
@@ -201,13 +203,17 @@ export async function updateFulfillment(_prev: ActionState, formData: FormData):
   }
 
   const supabase = await createClient()
-  const { error } = await supabase.rpc('update_fulfillment', {
+  const { data: item, error } = await supabase.rpc('update_fulfillment', {
     p_item: parsed.data.itemId,
     p_status: parsed.data.status,
     p_courier: parsed.data.courier ?? null,
     p_tracking: parsed.data.tracking ?? null,
   })
   if (error) return { ok: false, error: userMessage(error) }
+  if (parsed.data.status === 'shipped' && item?.order_id) {
+    const orderId = item.order_id
+    after(() => sendOrderSms(orderId, 'shipped', { courier: parsed.data.courier, tracking: parsed.data.tracking }))
+  }
   revalidatePath('/creator/orders')
   revalidatePath('/creator')
   return { ok: true, message: parsed.data.status === 'shipped' ? 'Marked as shipped.' : 'Marked as delivered.' }

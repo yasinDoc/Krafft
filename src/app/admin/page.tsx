@@ -18,8 +18,8 @@ export default async function AdminOverview() {
     supabase
       .from('orders')
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'cancelled')
-      .eq('payment_status', 'paid'),
+      .not('refund_due_at', 'is', null)
+      .is('refunded_at', null),
   ])
 
   const orders = recent.data ?? []
@@ -40,7 +40,7 @@ export default async function AdminOverview() {
       </div>
       {(refundFlags.count ?? 0) > 0 && (
         <Link href="/admin/orders?filter=refund" className="mt-6 block rounded-2xl bg-danger-soft p-4 text-sm text-danger">
-          <strong>{refundFlags.count}</strong> paid order(s) were cancelled and need a refund in SSLCommerz →
+          <strong>{refundFlags.count}</strong> paid order(s) need a refund — send it in SSLCommerz, then record it →
         </Link>
       )}
       {(pendingCreators.count ?? 0) > 0 && (

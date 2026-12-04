@@ -96,7 +96,7 @@ describe('products', () => {
         creator.productId,
         ['javascript:alert(1)'],
       ]),
-    ).rejects.toThrow(/check constraint/)
+    ).rejects.toThrow(/uploaded through Krafft|check constraint/)
   })
 
   it("cannot edit another creator's product", async () => {
@@ -274,15 +274,17 @@ describe('fulfilment, earnings and reviews', () => {
     ).rejects.toThrow(/Cannot move/)
 
     await t.as(user(c.id), `select public.update_fulfillment($1, 'shipped', 'Pathao', 'T1')`, [item!.id])
+    // Cash on delivery: nothing is owed to the creator (their courier collects the cash).
     const [pending] = await t.as(user(c.id), `select * from public.creator_balance()`)
-    expect(pending).toMatchObject({ earned: '0', pending: '1760.00' })
+    expect(pending).toMatchObject({ earned: '0', pending: '0', cod_commission_owed: '0' })
 
     await t.as(user(c.id), `select public.update_fulfillment($1, 'delivered')`, [item!.id])
     const [o] = await t.sudo(`select status, payment_status from public.orders where id = $1`, [order.id])
     expect(o).toEqual({ status: 'completed', payment_status: 'paid' })
 
+    // Delivered COD: the creator holds ৳2,070 cash and owes Krafft the 12% commission.
     const [bal] = await t.as(user(c.id), `select * from public.creator_balance()`)
-    expect(bal).toMatchObject({ earned: '1760.00', available: '1760.00' })
+    expect(bal).toMatchObject({ earned: '0', cod_commission_owed: '240.00', available: '-240.00' })
 
     // Creator sees shipping info for their item
     const rows = await t.as(user(c.id), `select shipping_phone from public.get_creator_order_items()`)
@@ -299,18 +301,19 @@ describe('fulfilment, earnings and reviews', () => {
     const reviews = await t.as(anon, `select reviewer_name, rating from public.public_reviews where product_id = $1`, [c.productId])
     expect(reviews).toEqual([{ reviewer_name: 'A', rating: 5 }])
 
-    // Payouts: creators can't create them, admins can
+    // Collections: creators can't record them, admins can
     await expect(
-      t.as(user(c.id), `insert into public.payouts (creator_id, amount, method) values ($1, 1760, 'bkash')`, [c.id]),
+      t.as(user(c.id), `insert into public.payouts (creator_id, amount, method, kind) values ($1, 240, 'bkash', 'collection')`, [c.id]),
     ).rejects.toThrow(/row-level security/)
     const admin = await t.createUser('admin@example.com')
     await t.makeAdmin(admin)
-    await t.as(user(admin), `insert into public.payouts (creator_id, amount, method, created_by) values ($1, 1000, 'bkash', $2)`, [
-      c.id,
-      admin,
-    ])
-    const [after] = await t.as(user(c.id), `select available from public.creator_balance()`)
-    expect(after).toEqual({ available: '760.00' })
+    await t.as(
+      user(admin),
+      `insert into public.payouts (creator_id, amount, method, kind, created_by) values ($1, 240, 'bkash', 'collection', $2)`,
+      [c.id, admin],
+    )
+    const [after] = await t.as(user(c.id), `select available, collected from public.creator_balance()`)
+    expect(after).toEqual({ available: '0.00', collected: '240.00' })
   })
 
   it('only admins can list all creator balances', async () => {
@@ -320,7 +323,7 @@ describe('fulfilment, earnings and reviews', () => {
     await t.makeAdmin(admin)
     const rows = await t.as<{ creator_id: string; available: string }>(user(admin), `select * from public.admin_creator_balances()`)
     const lifecycle = await t.sudo<{ user_id: string }>(`select user_id from public.creator_profiles where username = 'lifecycle'`)
-    expect(rows.find((r) => r.creator_id === lifecycle[0]!.user_id)?.available).toBe('760.00')
+    expect(rows.find((r) => r.creator_id === lifecycle[0]!.user_id)?.available).toBe('0.00')
   })
 
   it('admins can approve creators and set commission', async () => {

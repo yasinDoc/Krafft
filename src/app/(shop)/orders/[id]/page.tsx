@@ -154,6 +154,22 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
               <dd>{formatTk(order.total)}</dd>
             </div>
           </dl>
+          {order.refund_due_at && !order.refunded_at && (
+            <p className="mt-3 rounded-xl bg-gold-soft px-3 py-2 text-sm text-gold">
+              Refund in progress — we aim to return {formatTk(order.total)} to your original payment method within 10
+              working days.
+            </p>
+          )}
+          {order.refunded_at && (
+            <p className="mt-3 rounded-xl bg-sage-soft px-3 py-2 text-sm text-sage">
+              Refunded on {formatDateTime(order.refunded_at)}.
+            </p>
+          )}
+          {order.status !== 'pending_payment' && order.status !== 'cancelled' && (
+            <Link href={`/orders/${order.id}/receipt`} className="mt-3 inline-block text-sm text-accent hover:underline">
+              View / print receipt
+            </Link>
+          )}
         </section>
       </div>
 

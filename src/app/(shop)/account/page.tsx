@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PageHeader } from '@/components/ui/misc'
 import { requireViewer } from '@/lib/auth'
-import { AccountForm } from './account-form'
+import { AccountForm, DeleteAccountForm } from './account-form'
 
 export const metadata: Metadata = { title: 'Account', robots: { index: false } }
 
@@ -38,6 +38,7 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
           </Link>
         </div>
       )}
+      {viewer.profile.role !== 'admin' && <DeleteAccountForm isCreator={Boolean(viewer.creator)} />}
     </div>
   )
 }

@@ -1,8 +1,10 @@
 'use client'
 
 import { useActionState } from 'react'
+import { toast } from 'sonner'
 import { Field, FormMessage, Input, Select, SubmitButton } from '@/components/ui/form'
 import { reviewCreator } from '@/lib/actions/admin'
+import type { ActionState } from '@/lib/errors'
 
 export function CreatorReviewForm({
   creatorId,
@@ -15,7 +17,12 @@ export function CreatorReviewForm({
   commissionRate: number
   note: string | null
 }) {
-  const [state, action] = useActionState(reviewCreator, null)
+  const [state, action] = useActionState(async (prev: ActionState, formData: FormData) => {
+    // The row leaves its list on success, so confirm with a toast before it unmounts.
+    const result = await reviewCreator(prev, formData)
+    if (result?.ok) toast.success(result.message ?? 'Saved.')
+    return result
+  }, null)
   return (
     <form action={action} className="space-y-3 rounded-xl bg-paper p-4">
       <input type="hidden" name="creatorId" value={creatorId} />
@@ -35,7 +42,7 @@ export function CreatorReviewForm({
       <Field label="Note to creator" name={`note-${creatorId}`} optional>
         <Input name="note" defaultValue={note ?? ''} placeholder="Shown on rejection/suspension" className="h-10" />
       </Field>
-      <FormMessage state={state} />
+      <FormMessage state={state && !state.ok ? state : null} />
       <SubmitButton size="sm" variant="dark" pendingText="Saving…">
         Save
       </SubmitButton>
