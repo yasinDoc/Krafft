@@ -84,7 +84,7 @@ jobs:
       - run: npm ci
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0 # pinned: 'latest' hits GitHub API rate limits
       # Applies every migration + supabase/seed.sql to a throwaway local stack.
       - run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
       - name: Export local Supabase keys
