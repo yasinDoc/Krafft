@@ -99,7 +99,7 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
       </nav>
 
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-        <Gallery images={product.images} title={product.title} />
+        <Gallery images={product.images} title={product.title} alts={product.image_alts} />
 
         <div className="lg:py-4">
           <Link href={`/shop/${creator.username}`} className="eyebrow hover:underline">

@@ -104,6 +104,7 @@ export type Database = {
           price: number
           category: Database['public']['Enums']['product_category']
           images: string[]
+          image_alts: string[]
           stock: number
           status: Database['public']['Enums']['product_status']
           search: unknown
@@ -116,6 +117,7 @@ export type Database = {
           price: number
           category: Database['public']['Enums']['product_category']
           images?: string[]
+          image_alts?: string[]
           stock?: number
           status?: Database['public']['Enums']['product_status']
         }

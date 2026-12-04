@@ -37,7 +37,7 @@ Every item in section 3 that can be fixed in code **is done**, with tests (127 u
 | P2-5 Account deletion | ✅ Self-service on `/account`: cancels unshipped orders, closes the shop, scrubs data, soft-deletes the login | `prepare_account_deletion()` |
 | P2-6 Invoices / VAT | ✅ Printable receipt at `/orders/<id>/receipt`. VAT ⏳ accountant | — |
 | P2-7 Custom domain | ⏳ Owner | — |
-| P2-8 Image alt text | ⏳ Deferred (titles are used as alt text, which is acceptable) | — |
+| P2-8 Image alt text | ✅ Optional description per photo, used for alt text (falls back to the title) | migration `20261205030000` |
 | P2-9 Performance | ✅ No change needed at launch scale | — |
 | P2-10 Repo cleanup | ⏳ Owner: delete merged branches (`production-hardening`, `fix/vercel-deploy`) and stale team `feat/*` branches when the team agrees | — |
 

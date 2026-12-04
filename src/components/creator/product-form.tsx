@@ -8,7 +8,7 @@ import { CATEGORIES } from '@/lib/site'
 import type { Tables } from '@/types/database'
 import { ImageUploader } from './image-uploader'
 
-type Product = Pick<Tables<'products'>, 'id' | 'title' | 'description' | 'price' | 'category' | 'stock' | 'status' | 'images'>
+type Product = Pick<Tables<'products'>, 'id' | 'title' | 'description' | 'price' | 'category' | 'stock' | 'status' | 'images' | 'image_alts'>
 
 export function ProductForm({
   product,
@@ -21,6 +21,9 @@ export function ProductForm({
 }) {
   const [state, action] = useActionState(saveProduct, null)
   const [images, setImages] = useState<string[]>(product?.images ?? [])
+  const [alts, setAlts] = useState<Record<string, string>>(() =>
+    Object.fromEntries((product?.images ?? []).map((url, i) => [url, product?.image_alts?.[i] ?? ''])),
+  )
   const [price, setPrice] = useState(product ? String(product.price) : '')
   const fields = state && !state.ok ? state.fields : undefined
   const priceNum = Number(price)
@@ -31,6 +34,7 @@ export function ProductForm({
     <form action={action} className="grid gap-6 lg:grid-cols-[1fr_320px]" noValidate>
       {product && <input type="hidden" name="productId" value={product.id} />}
       <input type="hidden" name="images" value={JSON.stringify(images)} />
+      <input type="hidden" name="imageAlts" value={JSON.stringify(images.map((url) => alts[url] ?? ''))} />
 
       <div className="space-y-6">
         <FormMessage state={state} />
@@ -40,7 +44,13 @@ export function ProductForm({
               Photos
             </h2>
             <div role="group" aria-labelledby="photos-label">
-              <ImageUploader value={images} onChange={setImages} error={fields?.images} />
+              <ImageUploader
+                value={images}
+                onChange={setImages}
+                error={fields?.images}
+                alts={alts}
+                onAltChange={(url, text) => setAlts((a) => ({ ...a, [url]: text }))}
+              />
             </div>
           </div>
         </section>
