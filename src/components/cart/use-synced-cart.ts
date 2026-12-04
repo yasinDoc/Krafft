@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { refreshCart } from '@/lib/actions/orders'
+import { useT } from '@/lib/i18n/client'
 import { useCart } from './cart-provider'
 
 /**
@@ -11,6 +12,7 @@ import { useCart } from './cart-provider'
  */
 export function useSyncedCart() {
   const cart = useCart()
+  const t = useT()
   const [done, setDone] = useState(false)
   const ran = useRef(false)
   const { ready, lines, replace } = cart
@@ -44,13 +46,13 @@ export function useSyncedCart() {
             },
           ]
         })
-        if (removed.length) toast.warning(`No longer available: ${removed.join(', ')}`)
-        if (changed.length) toast.info(`Updated price or quantity: ${changed.join(', ')}`)
+        if (removed.length) toast.warning(t('cart.unavailable', { items: removed.join(', ') }))
+        if (changed.length) toast.info(t('cart.updated', { items: changed.join(', ') }))
         replace(next)
       })
-      .catch(() => toast.error('Could not refresh your cart. Prices will be confirmed at checkout.'))
+      .catch(() => toast.error(t('cart.refreshFailed')))
       .finally(() => setDone(true))
-  }, [ready, lines, replace])
+  }, [ready, lines, replace, t])
 
   // Nothing to refresh when the cart starts empty.
   const synced = ready && (done || lines.length === 0)

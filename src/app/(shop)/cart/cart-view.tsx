@@ -6,10 +6,12 @@ import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
 import { useSyncedCart } from '@/components/cart/use-synced-cart'
 import { EmptyState, Skeleton } from '@/components/ui/misc'
 import { formatTk } from '@/lib/format'
+import { useT } from '@/lib/i18n/client'
 import { cartTotals, MAX_QTY_PER_ITEM, SHIPPING_AREAS } from '@/lib/pricing'
 
 export function CartView() {
   const { lines, ready, synced, setQuantity, remove } = useSyncedCart()
+  const t = useT()
 
   if (!ready || !synced) {
     return (
@@ -27,9 +29,9 @@ export function CartView() {
     return (
       <EmptyState
         icon={<ShoppingBag className="size-6" />}
-        title="Your cart is empty"
-        description="Discover pieces made by hand, by real people."
-        action={{ href: '/products', label: 'Start shopping' }}
+        title={t('cart.empty.title')}
+        description={t('cart.empty.body')}
+        action={{ href: '/products', label: t('cart.empty.cta') }}
       />
     )
   }
@@ -62,7 +64,7 @@ export function CartView() {
                 <div className="inline-flex items-center rounded-full border border-line">
                   <button
                     type="button"
-                    aria-label={`Decrease quantity of ${line.title}`}
+                    aria-label={`${t('product.decrease')}: ${line.title}`}
                     onClick={() => setQuantity(line.productId, line.quantity - 1)}
                     className="inline-flex size-9 items-center justify-center rounded-full hover:bg-paper"
                   >
@@ -73,7 +75,7 @@ export function CartView() {
                   </span>
                   <button
                     type="button"
-                    aria-label={`Increase quantity of ${line.title}`}
+                    aria-label={`${t('product.increase')}: ${line.title}`}
                     onClick={() => setQuantity(line.productId, line.quantity + 1)}
                     disabled={line.quantity >= Math.min(line.maxQuantity, MAX_QTY_PER_ITEM)}
                     className="inline-flex size-9 items-center justify-center rounded-full hover:bg-paper disabled:opacity-40"
@@ -86,7 +88,7 @@ export function CartView() {
                   onClick={() => remove(line.productId)}
                   className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-danger"
                 >
-                  <Trash2 className="size-4" aria-hidden /> Remove
+                  <Trash2 className="size-4" aria-hidden /> {t('cart.remove')}
                 </button>
               </div>
             </div>
@@ -95,31 +97,33 @@ export function CartView() {
       </ul>
 
       <aside className="card h-fit p-6 lg:sticky lg:top-24">
-        <h2 className="text-xl font-semibold">Summary</h2>
+        <h2 className="text-xl font-semibold">{t('cart.summary')}</h2>
         <dl className="mt-5 space-y-2 text-sm">
           <div className="flex justify-between">
-            <dt className="text-muted">Subtotal</dt>
+            <dt className="text-muted">{t('cart.subtotal')}</dt>
             <dd>{formatTk(totals.subtotal)}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-muted">
-              Delivery from {shops.length} shop{shops.length === 1 ? '' : 's'}
+              {t('cart.deliveryFrom', { n: shops.length })}
             </dt>
-            <dd>from {formatTk(totals.shipping)}</dd>
+            <dd>{t('cart.from', { amount: formatTk(totals.shipping) })}</dd>
           </div>
         </dl>
         <p className="mt-3 text-xs text-muted">
-          Each shop ships separately. {formatTk(SHIPPING_AREAS.inside_dhaka.fee)} per shop inside Dhaka,{' '}
-          {formatTk(SHIPPING_AREAS.outside_dhaka.fee)} outside. Final total shown at checkout.
+          {t('cart.shipNote', {
+            inside: formatTk(SHIPPING_AREAS.inside_dhaka.fee),
+            outside: formatTk(SHIPPING_AREAS.outside_dhaka.fee),
+          })}
         </p>
         <Link
           href="/checkout"
           className="mt-6 flex h-12 w-full items-center justify-center rounded-full bg-accent font-medium text-white hover:bg-accent-dark"
         >
-          Checkout
+          {t('cart.checkout')}
         </Link>
         <Link href="/products" className="mt-3 block text-center text-sm text-muted hover:text-ink">
-          Continue shopping
+          {t('cart.continue')}
         </Link>
       </aside>
     </div>

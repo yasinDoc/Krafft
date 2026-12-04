@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/misc'
 import { Pagination } from '@/components/ui/pagination'
 import { cn } from '@/components/ui/utils'
 import { listProducts, type ProductSort } from '@/lib/queries/catalog'
+import { getT } from '@/lib/i18n/server'
 import { CATEGORIES, categoryLabel, type CategorySlug } from '@/lib/site'
 
 type Search = { category?: string; q?: string; sort?: string; page?: string }
@@ -41,22 +42,23 @@ export default async function ProductsPage({ searchParams }: PageProps<'/product
     return s ? `/products?${s}` : '/products'
   }
 
-  const heading = q ? `Results for “${q}”` : category ? categoryLabel(category) : 'Shop all'
+  const t = await getT()
+  const heading = q ? t('list.resultsFor', { q }) : category ? t(`category.${category}`) : t('nav.shopAll')
 
   return (
     <div className="container-page py-10">
       <div className="mb-8">
-        <p className="eyebrow mb-2">{total} {total === 1 ? 'piece' : 'pieces'}</p>
+        <p className="eyebrow mb-2">{total === 1 ? t('list.piece') : t('list.pieces', { n: total })}</p>
         <h1 className="text-4xl font-semibold">{heading}</h1>
       </div>
 
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <nav aria-label="Filter by category" className="flex flex-wrap gap-2">
-          {[{ slug: undefined, label: 'All' }, ...CATEGORIES].map((c) => {
+        <nav aria-label={t('list.filter')} className="flex flex-wrap gap-2">
+          {[{ slug: undefined, label: t('list.all') }, ...CATEGORIES.map((c) => ({ slug: c.slug, label: t(`category.${c.slug}`) }))].map((c) => {
             const active = c.slug === category
             return (
               <Link
-                key={c.label}
+                key={c.slug ?? 'all'}
                 href={href({ category: c.slug })}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
@@ -73,14 +75,14 @@ export default async function ProductsPage({ searchParams }: PageProps<'/product
           {category && <input type="hidden" name="category" value={category} />}
           {q && <input type="hidden" name="q" value={q} />}
           <label htmlFor="sort" className="text-muted">
-            Sort
+            {t('list.sort')}
           </label>
           <select id="sort" name="sort" defaultValue={sort} className="h-9 rounded-full border border-line bg-white px-3">
-            <option value="newest">Newest</option>
-            <option value="price_asc">Price: low to high</option>
-            <option value="price_desc">Price: high to low</option>
+            <option value="newest">{t('list.sort.newest')}</option>
+            <option value="price_asc">{t('list.sort.priceAsc')}</option>
+            <option value="price_desc">{t('list.sort.priceDesc')}</option>
           </select>
-          <button className="h-9 rounded-full border border-line bg-white px-3 hover:bg-paper">Apply</button>
+          <button className="h-9 rounded-full border border-line bg-white px-3 hover:bg-paper">{t('list.apply')}</button>
         </form>
       </div>
 
@@ -92,9 +94,9 @@ export default async function ProductsPage({ searchParams }: PageProps<'/product
       ) : (
         <EmptyState
           icon={<SearchX className="size-6" />}
-          title="Nothing here yet"
-          description={q ? 'Try a different search, or browse all categories.' : 'New pieces are added every week.'}
-          action={{ href: '/products', label: 'Browse everything' }}
+          title={t('list.empty.title')}
+          description={q ? t('list.empty.search') : t('list.empty.body')}
+          action={{ href: '/products', label: t('list.empty.cta') }}
         />
       )}
     </div>

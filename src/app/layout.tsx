@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from 'next'
 import { headers } from 'next/headers'
-import { DM_Sans, Playfair_Display } from 'next/font/google'
+import { DM_Sans, Noto_Sans_Bengali, Playfair_Display } from 'next/font/google'
 import { Toaster } from 'sonner'
 import { CartProvider } from '@/components/cart/cart-provider'
 import { siteUrl } from '@/lib/env'
+import { LocaleProvider } from '@/lib/i18n/client'
+import { getLocale } from '@/lib/i18n/server'
 import { site } from '@/lib/site'
 import './globals.css'
 
@@ -12,6 +14,15 @@ const playfair = Playfair_Display({
   weight: ['500', '600', '700'],
   variable: '--font-playfair',
   display: 'swap',
+})
+
+// Bangla glyphs. Browsers fetch it only when Bengali characters are rendered.
+const bengali = Noto_Sans_Bengali({
+  subsets: ['bengali'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-bengali',
+  display: 'swap',
+  preload: false,
 })
 
 const dmSans = DM_Sans({
@@ -47,8 +58,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // render dynamically, which nonces require: a statically prerendered page
   // would ship scripts without the nonce and the CSP would block them.
   await headers()
+  const locale = await getLocale()
   return (
-    <html lang="en" className={`${playfair.variable} ${dmSans.variable}`}>
+    <html lang={locale} className={`${playfair.variable} ${dmSans.variable} ${bengali.variable}`}>
       <body className="min-h-dvh">
         <a
           href="#main"
@@ -56,7 +68,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           Skip to content
         </a>
-        <CartProvider>{children}</CartProvider>
+        <LocaleProvider locale={locale}>
+          <CartProvider>{children}</CartProvider>
+        </LocaleProvider>
         <Toaster position="bottom-center" richColors closeButton />
       </body>
     </html>

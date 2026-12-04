@@ -3,10 +3,12 @@
 import Link from 'next/link'
 import { ShoppingBag } from 'lucide-react'
 import { useCart } from '@/components/cart/cart-provider'
+import { useT } from '@/lib/i18n/client'
 
 export function CartButton() {
   const { count, ready } = useCart()
-  const label = ready && count > 0 ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart'
+  const t = useT()
+  const label = ready && count > 0 ? t('nav.cartCount', { n: count }) : t('nav.cart')
   return (
     <Link
       href="/cart"

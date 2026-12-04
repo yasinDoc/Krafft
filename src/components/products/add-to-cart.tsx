@@ -6,6 +6,7 @@ import { Minus, Plus, ShoppingBag } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCart, type CartLine } from '@/components/cart/cart-provider'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/lib/i18n/client'
 import { MAX_QTY_PER_ITEM } from '@/lib/pricing'
 
 export function AddToCart({
@@ -16,6 +17,7 @@ export function AddToCart({
   disabledReason?: string
 }) {
   const { add, lines } = useCart()
+  const t = useT()
   const router = useRouter()
   const [qty, setQty] = useState(1)
   const inCart = lines.find((l) => l.productId === product.productId)?.quantity ?? 0
@@ -31,12 +33,12 @@ export function AddToCart({
 
   const onAdd = (goToCart: boolean) => {
     if (max <= 0) {
-      toast.info('You already have the maximum available in your cart.')
+      toast.info(t('product.maxInCart'))
       return
     }
     add(product, Math.min(qty, max))
     if (goToCart) router.push('/checkout')
-    else toast.success('Added to cart', { action: { label: 'View cart', onClick: () => router.push('/cart') } })
+    else toast.success(t('product.added'), { action: { label: t('product.viewCart'), onClick: () => router.push('/cart') } })
     setQty(1)
   }
 
@@ -44,12 +46,12 @@ export function AddToCart({
     <div className="space-y-3">
       <div className="flex items-center gap-3">
         <span className="text-sm text-muted" id="qty-label">
-          Quantity
+          {t('product.quantity')}
         </span>
         <div className="inline-flex items-center rounded-full border border-line bg-white" role="group" aria-labelledby="qty-label">
           <button
             type="button"
-            aria-label="Decrease quantity"
+            aria-label={t('product.decrease')}
             className="inline-flex size-10 items-center justify-center rounded-full hover:bg-paper disabled:opacity-40"
             onClick={() => setQty((q) => Math.max(1, q - 1))}
             disabled={qty <= 1}
@@ -61,7 +63,7 @@ export function AddToCart({
           </output>
           <button
             type="button"
-            aria-label="Increase quantity"
+            aria-label={t('product.increase')}
             className="inline-flex size-10 items-center justify-center rounded-full hover:bg-paper disabled:opacity-40"
             onClick={() => setQty((q) => Math.min(Math.max(1, max), q + 1))}
             disabled={qty >= max}
@@ -69,17 +71,17 @@ export function AddToCart({
             <Plus className="size-4" />
           </button>
         </div>
-        {product.maxQuantity <= 5 && <span className="text-sm text-gold">Only {product.maxQuantity} left</span>}
+        {product.maxQuantity <= 5 && <span className="text-sm text-gold">{t('product.onlyLeft', { n: product.maxQuantity })}</span>}
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         <Button size="lg" variant="dark" onClick={() => onAdd(false)}>
-          <ShoppingBag aria-hidden /> Add to cart
+          <ShoppingBag aria-hidden /> {t('product.addToCart')}
         </Button>
         <Button size="lg" onClick={() => onAdd(true)}>
-          Buy now
+          {t('product.buyNow')}
         </Button>
       </div>
-      {inCart > 0 && <p className="text-sm text-muted">{inCart} already in your cart.</p>}
+      {inCart > 0 && <p className="text-sm text-muted">{t('product.inCart', { n: inCart })}</p>}
     </div>
   )
 }

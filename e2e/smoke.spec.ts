@@ -110,3 +110,31 @@ test('auth forms never put credentials in the URL, even before hydration', async
   }
   await context.close()
 })
+
+test('language switch shows the storefront in Bangla and back', async ({ page }) => {
+  await page.goto('/cart')
+  await expect(page.getByRole('heading', { level: 1, name: 'Your cart' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+
+  const toggle = page.getByRole('button', { name: 'পাতাটি বাংলায় দেখুন' }).first()
+  await page.waitForLoadState('networkidle')
+  await expect(async () => {
+    if (await toggle.isVisible()) await toggle.click()
+    else {
+      await page.getByRole('button', { name: /menu|মেনু/i }).first().click()
+      await page.getByRole('button', { name: 'পাতাটি বাংলায় দেখুন' }).last().click()
+    }
+    await expect(page.getByRole('heading', { level: 1, name: 'আপনার কার্ট' })).toBeVisible({ timeout: 3000 })
+  }).toPass({ timeout: 20_000 })
+  await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
+
+  // The choice sticks across pages (header and footer are translated everywhere).
+  await page.goto('/terms')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
+  await expect(page.getByText('গোপনীয়তা নীতি').first()).toBeVisible()
+
+  // Switch back so other tests in this browser context stay in English.
+  await page.context().clearCookies()
+  await page.goto('/cart')
+  await expect(page.getByRole('heading', { level: 1, name: 'Your cart' })).toBeVisible()
+})
