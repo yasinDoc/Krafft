@@ -9,6 +9,9 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 
+// .first() on text lookups: while a page streams in, React briefly keeps a hidden
+// copy of the content, so a text can transiently match twice.
+
 const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')
 test.skip(!process.env.E2E_FLOWS || !LOCAL, 'Needs E2E_FLOWS=1 and a local Supabase (see CI job "e2e-flows")')
 // Each step builds on the previous one's data, so a retry would start from a dirty state.
@@ -39,12 +42,12 @@ test('buyer places a cash-on-delivery order', async ({ page }) => {
   await expect(page).toHaveURL(/\/checkout$/)
   await page.locator('textarea[name="address"]').fill('House 12, Road 5, Dhanmondi')
   await page.locator('input[name="city"]').fill('Dhaka')
-  await page.getByText('Cash on delivery', { exact: true }).click()
+  await page.getByText('Cash on delivery', { exact: true }).first().click()
   await page.getByRole('button', { name: 'Place order' }).click()
 
   await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}\?placed=1/, { timeout: 20_000 })
-  await expect(page.getByText('your order is confirmed')).toBeVisible()
-  await expect(page.getByText('৳1,020')).toBeVisible() // ৳950 + ৳70 inside Dhaka
+  await expect(page.getByText('your order is confirmed').first()).toBeVisible()
+  await expect(page.getByText('৳1,020').first()).toBeVisible() // ৳950 + ৳70 inside Dhaka
   orderUrl = page.url().split('?')[0]!
 })
 
@@ -55,30 +58,30 @@ test('creator ships and delivers it', async ({ page }) => {
   await card.getByLabel('Courier').selectOption('Pathao')
   await card.getByLabel('Tracking number').fill('PTH-123456')
   await card.getByRole('button', { name: 'Mark shipped' }).click()
-  await expect(page.getByText('Marked as shipped.')).toBeVisible()
+  await expect(page.getByText('Marked as shipped.').first()).toBeVisible()
 
   await page.goto('/creator/orders?tab=shipped')
   const shipped = page.locator('li', { hasText: PRODUCT }).first()
   await shipped.getByRole('button', { name: 'Mark delivered' }).click()
-  await expect(page.getByText('Marked as delivered.')).toBeVisible()
+  await expect(page.getByText('Marked as delivered.').first()).toBeVisible()
 
   await page.goto('/creator/earnings')
-  await expect(page.getByText('You owe Krafft ৳114')).toBeVisible() // 12% of ৳950
+  await expect(page.getByText('You owe Krafft ৳114').first()).toBeVisible() // 12% of ৳950
 })
 
 test('buyer sees delivery, reviews and prints a receipt', async ({ page }) => {
   expect(orderUrl).not.toBe('')
   await signIn(page, 'buyer@krafft.test')
   await page.goto(orderUrl)
-  await expect(page.getByText('PTH-123456')).toBeVisible()
+  await expect(page.getByText('PTH-123456').first()).toBeVisible()
   await page.getByRole('button', { name: '5 stars' }).click()
   await page.getByLabel('Review').fill('Beautiful stitching, arrived quickly.')
   await page.getByRole('button', { name: 'Post review' }).click()
-  await expect(page.getByText('Thanks for your review!')).toBeVisible()
+  await expect(page.getByText('Thanks for your review!').first()).toBeVisible()
 
   await page.goto(`${orderUrl}/receipt`)
-  await expect(page.getByText('Receipt', { exact: true })).toBeVisible()
-  await expect(page.getByText('Total (BDT)')).toBeVisible()
+  await expect(page.getByText('Receipt', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('Total (BDT)').first()).toBeVisible()
 })
 
 test('admin collects the COD commission and it is audited', async ({ page }) => {
@@ -87,7 +90,7 @@ test('admin collects the COD commission and it is audited', async ({ page }) => 
   await expect(row).toContainText('Owes: ৳114')
   await row.getByLabel('Transaction ID').fill('BKASH-TRX-1')
   await row.getByRole('button', { name: 'Record collection' }).click()
-  await expect(page.getByText('Collection recorded.')).toBeVisible()
+  await expect(page.getByText('Collection recorded.').first()).toBeVisible()
 
   await page.goto('/admin/activity')
   await expect(page.getByText('Recorded collection').first()).toBeVisible()
