@@ -107,7 +107,9 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 4. **Resend.** Verify your sending domain (SPF/DKIM) and set `EMAIL_FROM`.
 5. **Vercel.** Import the repo, set every variable from `.env.example` for Production and Preview (Preview points at the staging Supabase), and deploy. The region is `sin1` (Singapore, closest to Dhaka).
 6. **Cron.** Unpaid online orders expire every 5 minutes inside the database (`pg_cron`, set up by migration `20261204020000`). `vercel.json` also calls `/api/cron/expire-orders` once a day as a backup; daily is the most frequent schedule Vercel's Hobby plan allows, and anything more frequent fails the deployment.
-7. **Monitoring.** Point an uptime checker at `/api/health`. In production it returns 503 (`config: "incomplete"`) until every launch-critical setting is set: support contact, live SSLCommerz, Resend, Cloudinary and cron secret. Send `Authorization: Bearer $CRON_SECRET` to see which ones are missing. Server errors are logged as structured JSON via `src/instrumentation.ts`. Add Sentry there if you want alerting.
+7. **After pushing migrations:** set the Cloudinary cloud name for the database image check, in the SQL editor: `update public.app_settings set cloudinary_cloud_name = '<your cloud name>';`
+8. **Alerts, SMS and backups (optional but recommended):** set `ALERT_WEBHOOK_URL` (Slack or Discord webhook) and `SMS_API_KEY` / `SMS_SENDER_ID` (BulkSMSBD) in Vercel. Add GitHub secrets `SUPABASE_DB_URL` and `BACKUP_PASSPHRASE` to enable the daily encrypted backup workflow.
+9. **Monitoring.** Point an uptime checker at `/api/health`. In production it returns 503 (`config: "incomplete"`) until every launch-critical setting is set: support contact, live SSLCommerz, Resend, Cloudinary and cron secret. Send `Authorization: Bearer $CRON_SECRET` to see which ones are missing. Server errors are logged as structured JSON via `src/instrumentation.ts` and posted to `ALERT_WEBHOOK_URL` if set.
 
 ## Launch checklist
 

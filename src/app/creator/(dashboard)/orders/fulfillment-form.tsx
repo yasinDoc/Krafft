@@ -1,13 +1,21 @@
 'use client'
 
 import { useActionState } from 'react'
+import { toast } from 'sonner'
 import { FormMessage, Input, Select, SubmitButton } from '@/components/ui/form'
 import { updateFulfillment } from '@/lib/actions/creator'
+import type { ActionState } from '@/lib/errors'
 
 const COURIERS = ['Pathao', 'Steadfast', 'RedX', 'Paperfly', 'Sundarban Courier', 'SA Paribahan', 'eCourier', 'Hand delivery', 'Other']
 
 export function FulfillmentForm({ itemId, current }: { itemId: string; current: 'processing' | 'shipped' }) {
-  const [state, action] = useActionState(updateFulfillment, null)
+  // On success the item moves to another tab and this form unmounts, so confirm
+  // with a toast (which lives in the root layout) the moment the action returns.
+  const [state, action] = useActionState(async (prev: ActionState, formData: FormData) => {
+    const result = await updateFulfillment(prev, formData)
+    if (result?.ok) toast.success(result.message ?? 'Saved.')
+    return result
+  }, null)
   const fields = state && !state.ok ? state.fields : undefined
 
   if (current === 'shipped') {
@@ -20,7 +28,7 @@ export function FulfillmentForm({ itemId, current }: { itemId: string; current: 
           Mark delivered
         </SubmitButton>
         <div className="w-full">
-          <FormMessage state={state} />
+          <FormMessage state={state && !state.ok ? state : null} />
         </div>
       </form>
     )
@@ -44,7 +52,7 @@ export function FulfillmentForm({ itemId, current }: { itemId: string; current: 
       </SubmitButton>
       {state && (
         <div className="sm:col-span-3">
-          <FormMessage state={state} />
+          <FormMessage state={state && !state.ok ? state : null} />
         </div>
       )}
     </form>

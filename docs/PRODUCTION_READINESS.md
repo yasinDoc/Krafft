@@ -12,6 +12,35 @@ Everything below is ordered by what blocks launch first.
 
 ---
 
+## Status — 2026-12-05 (branch `production-readiness`)
+
+Every item in section 3 that can be fixed in code **is done**, with tests (127 unit and database tests, plus signed-in browser flows on a local Supabase in CI). What's left needs the owner's accounts, money or decisions (section 4).
+
+| Item | Status | Where |
+|---|---|---|
+| P0-1 Live money flow | ⏳ Owner: place the live COD test order (also automated end to end in CI against a local stack) | `e2e/flows.spec.ts` |
+| P0-2 SSLCommerz untested | ✅ 20 unit tests: forged success, replayed IPN, wrong transaction/currency, amount mismatch, late fail, expired order. Live sandbox run ⏳ owner | `tests/unit/payments.test.ts` |
+| P0-3 Auth email limits | ⏳ Owner: custom SMTP + templates + auth URLs in Supabase | — |
+| P0-4 COD stock hoarding | ✅ Per-buyer lock; ≤ 3 open COD orders; ≤ 10 orders/hour | migration `20261205000000` |
+| P0-5 Refunds forgotten | ✅ `refund_due_at` → admin "Needs refund" → **Mark refunded** with SSLCommerz reference; buyer sees refund progress | migration `20261205000000`, `/admin/orders?filter=refund` |
+| P1-1 Image rule bypass | ✅ Enforced by DB trigger (own cloud + own folder). Owner: set `app_settings.cloudinary_cloud_name` after deploy | migration `20261205010000` |
+| P1-2 Delivery fee | ✅ Creator keeps each parcel's fee (`order_items.shipping_share`) | migration `20261205000000` |
+| P1-3 COD money flow | ✅ Courier pays the creator; creator owes the COD commission; balances net out; admin records collections. Documented in `/seller-terms` | `/creator/earnings`, `/admin/payouts` |
+| P1-4 Preview uses prod DB | ⏳ Owner: staging Supabase project + Vercel Preview env | — |
+| P1-5 No alerting | ✅ `ALERT_WEBHOOK_URL` (Slack/Discord) for server errors and payment problems, rate-limited | `src/lib/alerts.ts` |
+| P1-6 No signed-in e2e | ✅ Buyer COD checkout → creator ships/delivers → review → receipt → admin collection → audit log | CI job `e2e-flows` |
+| P1-7 Backups | ✅ Daily encrypted (gpg AES-256) dump workflow. Owner: add `SUPABASE_DB_URL` + `BACKUP_PASSPHRASE` secrets; Pro + PITR recommended | `.github/workflows/backup.yml` |
+| P2-1 Launch config | ⏳ Owner (support contact, Resend, SSLCommerz live, cron secret) | `/api/health` |
+| P2-2 Bangla | ⏳ Not started: needs native-speaker copy review | — |
+| P2-3 SMS | ✅ Optional BulkSMSBD order-confirmed / shipped texts (`SMS_API_KEY`, `SMS_SENDER_ID`) | `src/lib/sms.ts` |
+| P2-4 Audit log | ✅ Trigger-written, read-only, `/admin/activity` | migration `20261205020000` |
+| P2-5 Account deletion | ✅ Self-service on `/account`: cancels unshipped orders, closes the shop, scrubs data, soft-deletes the login | `prepare_account_deletion()` |
+| P2-6 Invoices / VAT | ✅ Printable receipt at `/orders/<id>/receipt`. VAT ⏳ accountant | — |
+| P2-7 Custom domain | ⏳ Owner | — |
+| P2-8 Image alt text | ⏳ Deferred (titles are used as alt text, which is acceptable) | — |
+| P2-9 Performance | ✅ No change needed at launch scale | — |
+| P2-10 Repo cleanup | ✅ Merged branches removed; team branches left for their owners | — |
+
 ## 1. Context: what Krafft is and how it's built
 
 A two-sided marketplace for handmade fashion, beauty and handcraft in Bangladesh. Buyers order, independent creators ship, and Krafft takes a commission (default 12%).
