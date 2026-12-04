@@ -9,8 +9,8 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 
-// .first() on text lookups: while a page streams in, React briefly keeps a hidden
-// copy of the content, so a text can transiently match twice.
+// While a page streams in, React briefly keeps a hidden copy of the content, so
+// locators target visible elements (:visible, role queries) and text uses .first().
 
 const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')
 test.skip(!process.env.E2E_FLOWS || !LOCAL, 'Needs E2E_FLOWS=1 and a local Supabase (see CI job "e2e-flows")')
@@ -22,8 +22,8 @@ const PRODUCT = 'Kantha cushion cover, rust' // ৳950 by Nakshi Ghor (riya)
 
 async function signIn(page: Page, email: string, next = '/') {
   await page.goto(`/login?next=${encodeURIComponent(next)}`)
-  await page.locator('input[name="email"]').fill(email)
-  await page.locator('input[name="password"]').fill(PASSWORD)
+  await page.locator('input[name="email"]:visible').fill(email)
+  await page.locator('input[name="password"]:visible').fill(PASSWORD)
   await expect(async () => {
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page).toHaveURL(new RegExp(`${next === '/' ? '/$' : next.replace(/\//g, '\\/')}`), { timeout: 3000 })
@@ -40,8 +40,8 @@ test('buyer places a cash-on-delivery order', async ({ page }) => {
   await page.getByRole('button', { name: 'Buy now' }).click()
 
   await expect(page).toHaveURL(/\/checkout$/)
-  await page.locator('textarea[name="address"]').fill('House 12, Road 5, Dhanmondi')
-  await page.locator('input[name="city"]').fill('Dhaka')
+  await page.locator('textarea[name="address"]:visible').fill('House 12, Road 5, Dhanmondi')
+  await page.locator('input[name="city"]:visible').fill('Dhaka')
   await page.getByText('Cash on delivery', { exact: true }).first().click()
   await page.getByRole('button', { name: 'Place order' }).click()
 
@@ -53,7 +53,7 @@ test('buyer places a cash-on-delivery order', async ({ page }) => {
 
 test('creator ships and delivers it', async ({ page }) => {
   await signIn(page, 'riya@krafft.test', '/creator/orders')
-  const card = page.locator('li', { hasText: PRODUCT }).first()
+  const card = page.locator('li:visible', { hasText: PRODUCT }).first()
   await expect(card.getByText(/Courier collects/)).toBeVisible()
   await card.getByLabel('Courier').selectOption('Pathao')
   await card.getByLabel('Tracking number').fill('PTH-123456')
@@ -61,7 +61,7 @@ test('creator ships and delivers it', async ({ page }) => {
   await expect(page.getByText('Marked as shipped.').first()).toBeVisible()
 
   await page.goto('/creator/orders?tab=shipped')
-  const shipped = page.locator('li', { hasText: PRODUCT }).first()
+  const shipped = page.locator('li:visible', { hasText: PRODUCT }).first()
   await shipped.getByRole('button', { name: 'Mark delivered' }).click()
   await expect(page.getByText('Marked as delivered.').first()).toBeVisible()
 
@@ -75,7 +75,7 @@ test('buyer sees delivery, reviews and prints a receipt', async ({ page }) => {
   await page.goto(orderUrl)
   await expect(page.getByText('PTH-123456').first()).toBeVisible()
   await page.getByRole('button', { name: '5 stars' }).click()
-  await page.getByLabel('Review').fill('Beautiful stitching, arrived quickly.')
+  await page.getByRole('textbox', { name: 'Review' }).fill('Beautiful stitching, arrived quickly.')
   await page.getByRole('button', { name: 'Post review' }).click()
   await expect(page.getByText('Thanks for your review!').first()).toBeVisible()
 
@@ -86,7 +86,7 @@ test('buyer sees delivery, reviews and prints a receipt', async ({ page }) => {
 
 test('admin collects the COD commission and it is audited', async ({ page }) => {
   await signIn(page, 'admin@krafft.test', '/admin/payouts')
-  const row = page.locator('li', { hasText: 'Nakshi Ghor' }).filter({ hasText: 'Owes' }).first()
+  const row = page.locator('li:visible', { hasText: 'Nakshi Ghor' }).filter({ hasText: 'Owes' }).first()
   await expect(row).toContainText('Owes: ৳114')
   await row.getByLabel('Transaction ID').fill('BKASH-TRX-1')
   await row.getByRole('button', { name: 'Record collection' }).click()
