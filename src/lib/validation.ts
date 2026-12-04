@@ -144,6 +144,7 @@ export const accountSchema = z.object({
 
 export const payoutSchema = z.object({
   creatorId: z.uuid(),
+  kind: z.enum(['payout', 'collection']).default('payout'),
   amount: z.coerce.number().positive('Amount must be positive.').max(10_000_000),
   method: z.enum(['bkash', 'nagad', 'bank_transfer']),
   reference: optionalText(120, 'Reference'),

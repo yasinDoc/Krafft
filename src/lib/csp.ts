@@ -4,7 +4,10 @@
  * injected <script> can't execute. Built in the proxy for every page request.
  */
 export function buildCsp(nonce: string, opts: { dev: boolean; supabaseUrl?: string; https?: boolean }) {
-  const supabaseHost = opts.supabaseUrl ? new URL(opts.supabaseUrl).host : '*.supabase.co'
+  // Use the configured URL's own scheme (local Supabase runs on plain http).
+  const supa = opts.supabaseUrl ? new URL(opts.supabaseUrl) : null
+  const supabaseHttp = supa ? supa.origin : 'https://*.supabase.co'
+  const supabaseWs = supa ? `${supa.protocol === 'http:' ? 'ws' : 'wss'}://${supa.host}` : 'wss://*.supabase.co'
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${opts.dev ? " 'unsafe-eval'" : ''}`,
@@ -12,7 +15,7 @@ export function buildCsp(nonce: string, opts: { dev: boolean; supabaseUrl?: stri
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://res.cloudinary.com",
     "font-src 'self'",
-    `connect-src 'self' https://${supabaseHost} wss://${supabaseHost} https://api.cloudinary.com${opts.dev ? ' ws://localhost:*' : ''}`,
+    `connect-src 'self' ${supabaseHttp} ${supabaseWs} https://api.cloudinary.com${opts.dev ? ' ws://localhost:*' : ''}`,
     "form-action 'self' https://*.sslcommerz.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",

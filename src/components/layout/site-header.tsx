@@ -17,7 +17,7 @@ export async function SiteHeader() {
     : null
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-cream/90 backdrop-blur supports-[backdrop-filter]:bg-cream/75">
+    <header className="sticky top-0 z-40 print:hidden border-b border-line bg-cream/90 backdrop-blur supports-[backdrop-filter]:bg-cream/75">
       <div className="container-page flex h-16 items-center gap-4">
         <MobileMenu user={user} />
         <Link href="/" aria-label="Krafft home" className="shrink-0">

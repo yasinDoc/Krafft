@@ -12,6 +12,11 @@ describe('CSP', () => {
     expect(csp).toContain("frame-ancestors 'none'")
     expect(csp).toContain('upgrade-insecure-requests')
   })
+  it('allows a local http Supabase with its own scheme', () => {
+    const csp = buildCsp('n', { dev: false, supabaseUrl: 'http://127.0.0.1:54321', https: false })
+    expect(csp).toContain('http://127.0.0.1:54321 ws://127.0.0.1:54321')
+    expect(csp).not.toContain('https://127.0.0.1')
+  })
   it('skips the https upgrade on plain-http hosts', () => {
     expect(buildCsp('n', { dev: false, https: false })).not.toContain('upgrade-insecure-requests')
   })

@@ -10,6 +10,7 @@ const LINKS = [
   { href: '/admin/orders', label: 'Orders' },
   { href: '/admin/products', label: 'Products' },
   { href: '/admin/payouts', label: 'Payouts' },
+  { href: '/admin/activity', label: 'Activity' },
 ]
 
 export function AdminNav() {

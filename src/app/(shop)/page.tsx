@@ -5,11 +5,16 @@ import { EmptyState } from '@/components/ui/misc'
 import { listProducts } from '@/lib/queries/catalog'
 import { CATEGORIES } from '@/lib/site'
 
-export default async function HomePage() {
-  const { products } = await listProducts({ limit: 8 })
+export default async function HomePage({ searchParams }: PageProps<'/'>) {
+  const [{ products }, sp] = await Promise.all([listProducts({ limit: 8 }), searchParams])
 
   return (
     <>
+      {sp.account === 'deleted' && (
+        <p role="status" className="bg-sage-soft px-4 py-3 text-center text-sm text-sage">
+          Your account has been deleted. Thank you for being part of Krafft.
+        </p>
+      )}
       <section className="relative overflow-hidden bg-ink text-cream">
         <div
           aria-hidden

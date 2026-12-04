@@ -1,5 +1,6 @@
 import 'server-only'
 import { after } from 'next/server'
+import { sendAlert } from '@/lib/alerts'
 import { createSession, newTranId, validatePayment } from '@/lib/sslcommerz'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendOrderEmails } from '@/lib/email'
@@ -63,8 +64,13 @@ export async function handlePaymentCallback(
         p_raw: v.raw as never,
       })
       if (error) {
+        // Money was taken but the order couldn't be confirmed — someone must look.
         console.error('[payments] confirm failed', tranId, error.message)
+        after(() => sendAlert('Payment validated but not confirmed', { tran_id: tranId, order: orderId, error: error.message }))
         return { orderId, status: 'failed' }
+      }
+      if (order?.status === 'cancelled') {
+        after(() => sendAlert('Payment received for an expired order — refund due', { tran_id: tranId, order: orderId }, { level: 'warning' }))
       }
       if (order?.status === 'confirmed') after(() => sendOrderEmails(order.id))
       return { orderId, status: 'paid' }

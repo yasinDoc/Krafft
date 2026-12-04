@@ -1,5 +1,6 @@
--- Local development seed (runs automatically on `supabase db reset`).
--- Creates two approved demo shops with products and an admin account.
+-- Local development / CI seed (runs automatically on `supabase start` / `db reset`).
+-- NEVER run against production.
+-- Creates two approved demo shops with products, an admin and a buyer.
 -- Sign-in for all demo users: password "krafft-dev-only" (local only!).
 
 do $$
@@ -7,16 +8,19 @@ declare
   riya  uuid := '00000000-0000-4000-8000-000000000001';
   nila  uuid := '00000000-0000-4000-8000-000000000002';
   admin uuid := '00000000-0000-4000-8000-0000000000a1';
+  buyer uuid := '00000000-0000-4000-8000-0000000000b1';
   img   text := 'https://res.cloudinary.com/demo/image/upload/sample.jpg';
 begin
   insert into auth.users (id, email, raw_user_meta_data)
   values
     (riya,  'riya@krafft.test',  '{"full_name":"Riya Akter"}'),
     (nila,  'nila@krafft.test',  '{"full_name":"Nila Hossain"}'),
-    (admin, 'admin@krafft.test', '{"full_name":"Krafft Admin"}')
+    (admin, 'admin@krafft.test', '{"full_name":"Krafft Admin"}'),
+    (buyer, 'buyer@krafft.test', '{"full_name":"Ayesha Rahman"}')
   on conflict (id) do nothing;
 
-  -- Real Supabase also needs these columns for password sign-in.
+  -- Real Supabase Auth (local stack) needs these for password sign-in. Skipped
+  -- in the PGlite test shim, which only has the minimal auth.users table.
   if exists (select 1 from information_schema.columns
              where table_schema = 'auth' and table_name = 'users' and column_name = 'encrypted_password') then
     execute $q$
@@ -24,12 +28,26 @@ begin
         encrypted_password = extensions.crypt('krafft-dev-only', extensions.gen_salt('bf')),
         email_confirmed_at = now(), aud = 'authenticated', role = 'authenticated',
         instance_id = '00000000-0000-0000-0000-000000000000',
-        raw_app_meta_data = '{"provider":"email","providers":["email"]}'
+        raw_app_meta_data = '{"provider":"email","providers":["email"]}',
+        confirmation_token = '', recovery_token = '', email_change = '',
+        email_change_token_new = '', email_change_token_current = '',
+        phone_change = '', phone_change_token = '', reauthentication_token = '',
+        created_at = coalesce(created_at, now()), updated_at = now()
       where email like '%@krafft.test'
+    $q$;
+    execute $q$
+      insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+      select gen_random_uuid(), u.id, u.id::text, 'email',
+             jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
+             now(), now(), now()
+      from auth.users u
+      where u.email like '%@krafft.test'
+        and not exists (select 1 from auth.identities i where i.user_id = u.id and i.provider = 'email')
     $q$;
   end if;
 
   update public.profiles set role = 'admin' where id = admin;
+  update public.profiles set phone = '01712345678' where id = buyer;
 
   insert into public.creator_profiles (user_id, shop_name, username, bio, location, status, approved_at)
   values

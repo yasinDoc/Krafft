@@ -69,8 +69,19 @@ export default async function CreatorOrdersPage({ searchParams }: PageProps<'/cr
                       {i.order_number} · {formatDateTime(i.created_at)}
                     </p>
                     <p className="mt-1 text-sm">
-                      You earn <strong>{formatTk(i.creator_payout)}</strong>{' '}
-                      <span className="text-muted">of {formatTk(i.subtotal)}</span>
+                      {i.payment_method === 'cod' ? (
+                        <>
+                          Courier collects <strong>{formatTk(Number(i.subtotal) + Number(i.shipping_share))}</strong> for you{' '}
+                          <span className="text-muted">· Krafft commission {formatTk(i.commission_amount)}</span>
+                        </>
+                      ) : (
+                        <>
+                          You earn <strong>{formatTk(Number(i.creator_payout) + Number(i.shipping_share))}</strong>{' '}
+                          <span className="text-muted">
+                            ({formatTk(i.subtotal)} − commission{Number(i.shipping_share) > 0 ? ' + delivery fee' : ''})
+                          </span>
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>

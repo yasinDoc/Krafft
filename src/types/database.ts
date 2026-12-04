@@ -5,6 +5,20 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 type Timestamps = { created_at: string; updated_at: string }
 
+/**
+ * Creator money position. Online sales are owed to the creator (earned);
+ * cash-on-delivery commission is owed to Krafft. available < 0 = creator owes Krafft.
+ */
+export type CreatorBalance = {
+  creator_id: string
+  earned: number
+  pending: number
+  cod_commission_owed: number
+  paid_out: number
+  collected: number
+  available: number
+}
+
 export type Database = {
   public: {
     Tables: {
@@ -131,6 +145,9 @@ export type Database = {
           cancelled_at: string | null
           expires_at: string | null
           confirmation_sent_at: string | null
+          refund_due_at: string | null
+          refunded_at: string | null
+          refund_reference: string | null
         } & Timestamps
         Insert: never
         Update: { confirmation_sent_at?: string | null }
@@ -152,6 +169,7 @@ export type Database = {
           commission_rate: number
           commission_amount: number
           creator_payout: number
+          shipping_share: number
           fulfillment_status: Database['public']['Enums']['fulfillment_status']
           courier: string | null
           tracking_number: string | null
@@ -209,6 +227,7 @@ export type Database = {
           reference: string | null
           note: string | null
           status: Database['public']['Enums']['payout_status']
+          kind: 'payout' | 'collection'
           created_by: string | null
           paid_at: string | null
         } & Timestamps
@@ -219,12 +238,29 @@ export type Database = {
           reference?: string | null
           note?: string | null
           status?: Database['public']['Enums']['payout_status']
+          kind?: 'payout' | 'collection'
           created_by?: string | null
           paid_at?: string | null
         }
         Update: { status?: Database['public']['Enums']['payout_status']; reference?: string | null; note?: string | null }
         Relationships: [
           { foreignKeyName: 'payouts_creator_id_fkey'; columns: ['creator_id']; isOneToOne: false; referencedRelation: 'creator_profiles'; referencedColumns: ['user_id'] },
+        ]
+      }
+      admin_events: {
+        Row: {
+          id: number
+          actor_id: string | null
+          action: string
+          entity: string
+          entity_id: string
+          details: Json
+          created_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          { foreignKeyName: 'admin_events_actor_id_fkey'; columns: ['actor_id']; isOneToOne: false; referencedRelation: 'profiles'; referencedColumns: ['id'] },
         ]
       }
     }
@@ -286,7 +322,9 @@ export type Database = {
           quantity: number
           unit_price: number
           subtotal: number
+          commission_amount: number
           creator_payout: number
+          shipping_share: number
           fulfillment_status: Database['public']['Enums']['fulfillment_status']
           courier: string | null
           tracking_number: string | null
@@ -301,12 +339,14 @@ export type Database = {
       }
       creator_balance: {
         Args: { p_creator?: string }
-        Returns: { earned: number; pending: number; paid_out: number; available: number }[]
+        Returns: Omit<CreatorBalance, 'creator_id'>[]
       }
+      mark_refunded: { Args: { p_order: string; p_reference: string }; Returns: Database['public']['Tables']['orders']['Row'] }
+      prepare_account_deletion: { Args: Record<string, never>; Returns: undefined }
       is_admin: { Args: Record<string, never>; Returns: boolean }
       admin_creator_balances: {
         Args: Record<string, never>
-        Returns: { creator_id: string; earned: number; pending: number; paid_out: number; available: number }[]
+        Returns: CreatorBalance[]
       }
     }
     Enums: {

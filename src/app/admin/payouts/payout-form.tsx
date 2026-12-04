@@ -4,12 +4,24 @@ import { useActionState } from 'react'
 import { FormMessage, Input, Select, SubmitButton } from '@/components/ui/form'
 import { recordPayout } from '@/lib/actions/admin'
 
-export function PayoutForm({ creatorId, available, method }: { creatorId: string; available: number; method: string }) {
+export function PayoutForm({
+  kind,
+  creatorId,
+  max,
+  method,
+}: {
+  kind: 'payout' | 'collection'
+  creatorId: string
+  max: number
+  method: string
+}) {
   const [state, action] = useActionState(recordPayout, null)
+  const amount = Math.round(max * 100) / 100
   return (
     <form action={action} className="grid grid-cols-2 gap-2 rounded-xl bg-paper p-4">
       <input type="hidden" name="creatorId" value={creatorId} />
-      <Input name="amount" type="number" step="0.01" min="1" max={available} defaultValue={available} aria-label="Amount" className="h-10" />
+      <input type="hidden" name="kind" value={kind} />
+      <Input name="amount" type="number" step="0.01" min="1" max={amount} defaultValue={amount} aria-label="Amount" className="h-10" />
       <Select name="method" defaultValue={method} aria-label="Method" className="h-10">
         <option value="bkash">bKash</option>
         <option value="nagad">Nagad</option>
@@ -20,7 +32,7 @@ export function PayoutForm({ creatorId, available, method }: { creatorId: string
         <FormMessage state={state} />
       </div>
       <SubmitButton size="sm" variant="dark" className="col-span-2" pendingText="Recording…">
-        Record payout
+        {kind === 'payout' ? 'Record payout' : 'Record collection'}
       </SubmitButton>
     </form>
   )

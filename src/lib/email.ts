@@ -2,6 +2,7 @@ import 'server-only'
 import { serverEnv, siteUrl } from '@/lib/env'
 import { formatTk } from '@/lib/format'
 import { site } from '@/lib/site'
+import { sendOrderSms } from '@/lib/sms'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 /**
@@ -57,9 +58,12 @@ export async function sendOrderEmails(orderId: string) {
     .select('id')
   if (!claimed?.length) return
 
+  // Same once-only claim covers the buyer's SMS.
+  await sendOrderSms(orderId, 'confirmed')
+
   const { data: order } = await db
     .from('orders')
-    .select('id, order_number, total, payment_method, shipping_city, buyer:profiles!inner(email, full_name), order_items(product_title, quantity, subtotal, creator_payout, creator_id)')
+    .select('id, order_number, total, payment_method, shipping_city, buyer:profiles!inner(email, full_name), order_items(product_title, quantity, subtotal, creator_payout, commission_amount, shipping_share, creator_id)')
     .eq('id', orderId)
     .single()
   if (!order) return
@@ -70,6 +74,8 @@ export async function sendOrderEmails(orderId: string) {
     quantity: number
     subtotal: number
     creator_payout: number
+    commission_amount: number
+    shipping_share: number
     creator_id: string
   }[]
   const rows = items
@@ -93,14 +99,22 @@ export async function sendOrderEmails(orderId: string) {
   const { data: creators } = await db.from('profiles').select('id, email, full_name').in('id', creatorIds)
   for (const creator of creators ?? []) {
     const mine = items.filter((i) => i.creator_id === creator.id)
-    const payout = mine.reduce((s, i) => s + Number(i.creator_payout), 0)
+    const share = mine.reduce((s, i) => s + Number(i.shipping_share), 0)
+    const payout = mine.reduce((s, i) => s + Number(i.creator_payout), 0) + share
+    const commission = mine.reduce((s, i) => s + Number(i.commission_amount), 0)
+    const collect = mine.reduce((s, i) => s + Number(i.subtotal), 0) + share
+    const money =
+      order.payment_method === 'cod'
+        ? `Cash on delivery: ask your courier to collect <strong>${formatTk(collect)}</strong>. Krafft's commission on this order is ${formatTk(commission)}.`
+        : `Paid online. Your earnings after delivery: <strong>${formatTk(payout)}</strong> (including the delivery fee).`
     await send(
       creator.email,
       `New order ${order.order_number} — ${mine.length} item${mine.length === 1 ? '' : 's'}`,
       layout(
         'You have a new order',
         `<p>${mine.map((i) => `${esc(i.product_title)} × ${i.quantity}`).join('<br>')}</p>
-         <p>Shipping to ${esc(order.shipping_city)}. Your earnings: <strong>${formatTk(payout)}</strong>.</p>
+         <p>Shipping to ${esc(order.shipping_city)}.</p>
+         <p>${money}</p>
          <p style="color:#6f655b;font-size:13px">Please pack and hand it to a courier within 2 days, then add the tracking number.</p>
          ${button(`${siteUrl()}/creator/orders`, 'View order')}`,
       ),

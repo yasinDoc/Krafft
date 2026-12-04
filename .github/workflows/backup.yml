@@ -1,0 +1,63 @@
+name: Database backup
+
+# Daily encrypted logical backup of the production database.
+# The repository is PUBLIC, so the dump is encrypted (AES-256, gpg) before it
+# is stored as a workflow artifact. Requires two repository secrets:
+#   SUPABASE_DB_URL     - Supabase → Project Settings → Database → Connection string (URI, session pooler)
+#   BACKUP_PASSPHRASE   - a long random passphrase; keep a copy somewhere safe (needed to restore)
+# Restore: gpg -d krafft-*.sql.gz.gpg | gunzip | psql "$TARGET_DB_URL"
+# This complements, not replaces, Supabase Pro point-in-time recovery.
+
+on:
+  schedule:
+    - cron: '30 21 * * *' # 03:30 Asia/Dhaka
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check secrets
+        id: check
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB" ] || [ -z "$PASS" ]; then
+            echo "::warning::SUPABASE_DB_URL and BACKUP_PASSPHRASE secrets are not set — skipping backup."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ ${#PASS} -lt 20 ]; then
+            echo "::error::BACKUP_PASSPHRASE must be at least 20 characters."
+            exit 1
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Dump, compress and encrypt
+        if: steps.check.outputs.ready == 'true'
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          name="krafft-$(date -u +%Y%m%dT%H%M%SZ).sql.gz.gpg"
+          # pg_dump 17 matches the Supabase Postgres major version.
+          docker run --rm postgres:17 pg_dump "$DB" \
+              --no-owner --no-privileges --schema=public --schema=auth \
+            | gzip -9 \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 3 -o "$name" 3<<<"$PASS"
+          test -s "$name"
+          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
+          ls -lh "$name"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.check.outputs.ready == 'true'
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30
+          if-no-files-found: error

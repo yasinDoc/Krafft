@@ -4,7 +4,7 @@ import { Logo } from './logo'
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 bg-ink text-cream/70">
+    <footer className="mt-24 bg-ink text-cream/70 print:hidden">
       <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Logo className="text-cream" />

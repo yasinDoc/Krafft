@@ -1,8 +1,9 @@
 'use client'
 
-import { useTransition } from 'react'
+import { useActionState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { adminCancelOrder, adminMarkDelivered } from '@/lib/actions/admin'
+import { FormMessage, Input, SubmitButton } from '@/components/ui/form'
+import { adminCancelOrder, adminMarkDelivered, markRefunded } from '@/lib/actions/admin'
 
 export function CancelOrderButton({ orderId, paid }: { orderId: string; paid: boolean }) {
   const [pending, start] = useTransition()
@@ -13,7 +14,7 @@ export function CancelOrderButton({ orderId, paid }: { orderId: string; paid: bo
       className="rounded-full border border-danger/30 px-3 py-1 text-xs text-danger hover:bg-danger-soft disabled:opacity-50"
       onClick={() => {
         const msg = paid
-          ? 'Cancel this PAID order? Stock is released and the order is marked refunded — you must refund it in SSLCommerz.'
+          ? 'Cancel this PAID order? Stock is released and it moves to "Needs refund" until you send the refund in SSLCommerz and record it.'
           : 'Cancel this order and release stock?'
         if (!confirm(msg)) return
         start(async () => {
@@ -46,5 +47,21 @@ export function MarkDeliveredButton({ itemId }: { itemId: string }) {
     >
       Mark delivered
     </button>
+  )
+}
+
+export function MarkRefundedForm({ orderId }: { orderId: string }) {
+  const [state, action] = useActionState(markRefunded, null)
+  return (
+    <form action={action} className="mt-3 flex flex-wrap items-start gap-2">
+      <input type="hidden" name="orderId" value={orderId} />
+      <Input name="reference" placeholder="SSLCommerz refund reference" aria-label="Refund reference" className="h-9 max-w-xs" required />
+      <SubmitButton size="sm" variant="dark" pendingText="Saving…">
+        Mark refunded
+      </SubmitButton>
+      <div className="w-full">
+        <FormMessage state={state} />
+      </div>
+    </form>
   )
 }

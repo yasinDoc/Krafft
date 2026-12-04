@@ -11,7 +11,10 @@ export const anon: Actor = { kind: 'anon' }
 export const service: Actor = { kind: 'service' }
 export const user = (id: string): Actor => ({ kind: 'user', id })
 
-export const IMG = 'https://res.cloudinary.com/krafft/image/upload/v1/p.jpg'
+/** A photo in the creator's own upload folder (what Krafft's signed uploads produce). */
+export const imgFor = (userId: string, kind: 'products' | 'shops' = 'products', file = 'p.jpg') =>
+  `https://res.cloudinary.com/krafft/image/upload/v1/krafft/${kind}/${userId}/${file}`
+export const IMG = imgFor('00000000-0000-0000-0000-000000000000')
 
 export const SHIPPING = {
   name: 'Ayesha Rahman',
@@ -80,7 +83,7 @@ export async function createDb() {
       user(id),
       `insert into public.products (creator_id, title, price, category, images, stock, status)
        values ($1, $2, $3, 'handcraft', $4, $5, 'active') returning id`,
-      [id, `${username} kantha quilt`, opts.price ?? 1000, [IMG], opts.stock ?? 5],
+      [id, `${username} kantha quilt`, opts.price ?? 1000, [imgFor(id)], opts.stock ?? 5],
     )
     return { id, productId: product!.id }
   }

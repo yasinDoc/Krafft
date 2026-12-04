@@ -51,7 +51,11 @@ export default async function CreatorOverviewPage({ searchParams }: PageProps<'/
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatCard label="To ship" value={toShip.length} hint="Orders waiting for you" />
         <StatCard label="Sold this month" value={thisMonth.reduce((n, i) => n + i.quantity, 0)} hint="Items" />
-        <StatCard label="Available" value={formatTk(bal?.available ?? 0)} hint="Ready for payout" />
+        {Number(bal?.available ?? 0) < 0 ? (
+          <StatCard label="You owe Krafft" value={formatTk(-Number(bal?.available))} hint="COD commission — see Earnings" />
+        ) : (
+          <StatCard label="Available" value={formatTk(bal?.available ?? 0)} hint="Ready for payout" />
+        )}
         <StatCard label="Active listings" value={counts.active ?? 0} hint={`${counts.draft ?? 0} drafts · ${counts.sold_out ?? 0} sold out`} />
       </div>
 
