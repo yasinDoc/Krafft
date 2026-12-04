@@ -23,7 +23,7 @@ Every item in section 3 that can be fixed in code **is done**, with tests (127 u
 | P0-3 Auth email limits | ⏳ Owner: custom SMTP + templates + auth URLs in Supabase | — |
 | P0-4 COD stock hoarding | ✅ Per-buyer lock; ≤ 3 open COD orders; ≤ 10 orders/hour | migration `20261205000000` |
 | P0-5 Refunds forgotten | ✅ `refund_due_at` → admin "Needs refund" → **Mark refunded** with SSLCommerz reference; buyer sees refund progress | migration `20261205000000`, `/admin/orders?filter=refund` |
-| P1-1 Image rule bypass | ✅ Enforced by DB trigger (own cloud + own folder). Owner: set `app_settings.cloudinary_cloud_name` after deploy | migration `20261205010000` |
+| P1-1 Image rule bypass | ✅ Enforced by DB trigger (own cloud + own folder); cloud name set in production | migration `20261205010000` |
 | P1-2 Delivery fee | ✅ Creator keeps each parcel's fee (`order_items.shipping_share`) | migration `20261205000000` |
 | P1-3 COD money flow | ✅ Courier pays the creator; creator owes the COD commission; balances net out; admin records collections. Documented in `/seller-terms` | `/creator/earnings`, `/admin/payouts` |
 | P1-4 Preview uses prod DB | ⏳ Owner: staging Supabase project + Vercel Preview env | — |
@@ -39,7 +39,7 @@ Every item in section 3 that can be fixed in code **is done**, with tests (127 u
 | P2-7 Custom domain | ⏳ Owner | — |
 | P2-8 Image alt text | ⏳ Deferred (titles are used as alt text, which is acceptable) | — |
 | P2-9 Performance | ✅ No change needed at launch scale | — |
-| P2-10 Repo cleanup | ✅ Merged branches removed; team branches left for their owners | — |
+| P2-10 Repo cleanup | ⏳ Owner: delete merged branches (`production-hardening`, `fix/vercel-deploy`) and stale team `feat/*` branches when the team agrees | — |
 
 ## 1. Context: what Krafft is and how it's built
 
