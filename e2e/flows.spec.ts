@@ -11,7 +11,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')
 test.skip(!process.env.E2E_FLOWS || !LOCAL, 'Needs E2E_FLOWS=1 and a local Supabase (see CI job "e2e-flows")')
-test.describe.configure({ mode: 'serial' })
+// Each step builds on the previous one's data, so a retry would start from a dirty state.
+test.describe.configure({ mode: 'serial', retries: 0 })
 
 const PASSWORD = 'krafft-dev-only' // seed.sql — local stack only
 const PRODUCT = 'Kantha cushion cover, rust' // ৳950 by Nakshi Ghor (riya)
@@ -83,7 +84,7 @@ test('buyer sees delivery, reviews and prints a receipt', async ({ page }) => {
 test('admin collects the COD commission and it is audited', async ({ page }) => {
   await signIn(page, 'admin@krafft.test', '/admin/payouts')
   const row = page.locator('li', { hasText: 'Nakshi Ghor' }).filter({ hasText: 'Owes' }).first()
-  await expect(row.getByText('৳114')).toBeVisible()
+  await expect(row).toContainText('Owes: ৳114')
   await row.getByLabel('Transaction ID').fill('BKASH-TRX-1')
   await row.getByRole('button', { name: 'Record collection' }).click()
   await expect(page.getByText('Collection recorded.')).toBeVisible()
