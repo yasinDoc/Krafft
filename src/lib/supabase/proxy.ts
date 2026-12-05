@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { buildCsp, createNonce } from '@/lib/csp'
 import type { Database } from '@/types/database'
 
-const PROTECTED_PREFIXES = ['/account', '/orders', '/checkout', '/creator', '/admin']
+const PROTECTED_PREFIXES = ['/account', '/orders', '/checkout', '/creator', '/admin', '/mfa']
 
 /**
  * Runs before every page request:
@@ -25,6 +25,8 @@ export async function updateSession(request: NextRequest) {
     const headers = new Headers(request.headers)
     headers.set('x-nonce', nonce)
     headers.set('Content-Security-Policy', csp)
+    // Lets layouts (which can't see the URL) send people back where they were going.
+    headers.set('x-pathname', request.nextUrl.pathname + request.nextUrl.search)
     return NextResponse.next({ request: { headers } })
   }
 

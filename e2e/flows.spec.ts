@@ -8,6 +8,7 @@
  * action appears in the audit log.
  */
 import { expect, test, type Page } from '@playwright/test'
+import { freshTotp } from './totp'
 
 // While a page streams in, React briefly keeps a hidden copy of the content, so
 // locators target visible elements (:visible, role queries) and text uses .first().
@@ -20,15 +21,18 @@ test.describe.configure({ mode: 'serial', retries: 0 })
 const PASSWORD = 'krafft-dev-only' // seed.sql — local stack only
 const PRODUCT = 'Kantha cushion cover, rust' // ৳950 by Nakshi Ghor (riya)
 
-async function signIn(page: Page, email: string, next = '/') {
+async function signIn(page: Page, email: string, next = '/', expectUrl?: RegExp) {
   await page.goto(`/login?next=${encodeURIComponent(next)}`)
   await page.locator('input[name="email"]:visible').fill(email)
   await page.locator('input[name="password"]:visible').fill(PASSWORD)
+  const target = expectUrl ?? new RegExp(`${next === '/' ? '/$' : next.replace(/\//g, '\\/')}`)
   await expect(async () => {
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page).toHaveURL(new RegExp(`${next === '/' ? '/$' : next.replace(/\//g, '\\/')}`), { timeout: 3000 })
+    await expect(page).toHaveURL(target, { timeout: 3000 })
   }).toPass({ timeout: 30_000 })
 }
+
+let adminSecret = ''
 
 let orderUrl = ''
 
@@ -84,8 +88,29 @@ test('buyer sees delivery, reviews and prints a receipt', async ({ page }) => {
   await expect(page.getByText('Total (BDT)').first()).toBeVisible()
 })
 
+test('admin must set up two-factor sign-in before using the admin area', async ({ page }) => {
+  await signIn(page, 'admin@krafft.test', '/admin/payouts', /\/mfa\/setup\?next=%2Fadmin%2Fpayouts/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Set up two-factor sign-in' })).toBeVisible()
+  adminSecret = (await page.getByTestId('totp-secret').first().textContent())?.trim() ?? ''
+  expect(adminSecret).toMatch(/^[A-Z2-7]{16,}$/)
+
+  // A wrong code is rejected.
+  await page.locator('input[name="code"]:visible').fill('000000')
+  await page.getByRole('button', { name: 'Turn on two-factor sign-in' }).click()
+  await expect(page.getByText(/didn.t match/).first()).toBeVisible()
+
+  await page.locator('input[name="code"]:visible').fill(await freshTotp(adminSecret))
+  await page.getByRole('button', { name: 'Turn on two-factor sign-in' }).click()
+  await expect(page).toHaveURL(/\/admin\/payouts$/, { timeout: 15_000 })
+})
+
 test('admin collects the COD commission and it is audited', async ({ page }) => {
-  await signIn(page, 'admin@krafft.test', '/admin/payouts')
+  expect(adminSecret).not.toBe('')
+  // New session: password first, then the authenticator code.
+  await signIn(page, 'admin@krafft.test', '/admin/payouts', /\/mfa\?next=%2Fadmin%2Fpayouts/)
+  await page.locator('input[name="code"]:visible').fill(await freshTotp(adminSecret))
+  await page.getByRole('button', { name: 'Verify' }).click()
+  await expect(page).toHaveURL(/\/admin\/payouts$/, { timeout: 15_000 })
   const row = page.locator('li:visible', { hasText: 'Nakshi Ghor' }).filter({ hasText: 'Owes' }).first()
   await expect(row).toContainText('Owes: ৳114')
   await row.getByLabel('Transaction ID').fill('BKASH-TRX-1')

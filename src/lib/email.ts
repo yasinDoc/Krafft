@@ -146,3 +146,49 @@ export async function sendCreatorStatusEmail(creatorId: string, status: string, 
     )
   }
 }
+
+/**
+ * Buyer update when one item ships or is delivered. Each transition happens at
+ * most once (enforced by update_fulfillment), so each email is sent once.
+ */
+export async function sendFulfillmentEmail(itemId: string, event: 'shipped' | 'delivered') {
+  const db = createAdminClient()
+  const { data: item } = await db
+    .from('order_items')
+    .select('product_id, product_title, quantity, courier, tracking_number, order:orders!inner(id, order_number, buyer:profiles!inner(email, full_name)), creator:creator_profiles(shop_name)')
+    .eq('id', itemId)
+    .maybeSingle()
+  if (!item) return
+
+  const order = item.order as unknown as { id: string; order_number: string; buyer: { email: string; full_name: string | null } }
+  const shop = (item.creator as unknown as { shop_name: string } | null)?.shop_name ?? 'the maker'
+  if (order.buyer.email.endsWith('@deleted.invalid')) return
+  const first = order.buyer.full_name?.split(' ')[0]
+  const what = `${esc(item.product_title)} × ${item.quantity}`
+
+  if (event === 'shipped') {
+    const tracking = item.courier
+      ? `<p>Courier: <strong>${esc(item.courier)}</strong>${item.tracking_number ? ` · Tracking: <strong>${esc(item.tracking_number)}</strong>` : ''}</p>`
+      : ''
+    await send(
+      order.buyer.email,
+      `Shipped: ${item.product_title} (${order.order_number})`,
+      layout(
+        `It's on its way${first ? `, ${esc(first)}` : ''}!`,
+        `<p>${esc(shop)} has shipped ${what} from order <strong>${order.order_number}</strong>.</p>${tracking}
+         ${button(`${siteUrl()}/orders/${order.id}`, 'Track your order')}`,
+      ),
+    )
+  } else {
+    await send(
+      order.buyer.email,
+      `Delivered: ${item.product_title} — how was it?`,
+      layout(
+        'Delivered — we hope you love it',
+        `<p>${what} from ${esc(shop)} has been delivered.</p>
+         <p>A short review helps ${esc(shop)} and other buyers. It takes 30 seconds.</p>
+         ${button(`${siteUrl()}/orders/${order.id}#reviews`, 'Leave a review')}`,
+      ),
+    )
+  }
+}

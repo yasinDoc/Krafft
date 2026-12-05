@@ -8,6 +8,8 @@ import { z } from 'zod'
 import { getViewer } from '@/lib/auth'
 import { signUpload } from '@/lib/cloudinary'
 import { isOwnUpload } from '@/lib/image-ownership'
+import { RATE_LIMITED_MESSAGE, rateLimit } from '@/lib/rate-limit'
+import { sendFulfillmentEmail } from '@/lib/email'
 import { userMessage, type ActionState } from '@/lib/errors'
 import { sendOrderSms } from '@/lib/sms'
 import { createClient } from '@/lib/supabase/server'
@@ -33,6 +35,7 @@ export async function getUploadSignature(kind: 'products' | 'shops') {
   if (!viewer) return { ok: false as const, error: 'Please sign in.' }
   // Only shop owners may upload (products or shop photos) — no free image hosting for other accounts.
   if (!viewer.creator) return { ok: false as const, error: 'Create your shop first.' }
+  if (!(await rateLimit('upload', viewer.id))) return { ok: false as const, error: RATE_LIMITED_MESSAGE }
   try {
     return { ok: true as const, data: signUpload(viewer.id, kind === 'shops' ? 'shops' : 'products') }
   } catch (err) {
@@ -214,9 +217,13 @@ export async function updateFulfillment(_prev: ActionState, formData: FormData):
     p_tracking: parsed.data.tracking ?? null,
   })
   if (error) return { ok: false, error: userMessage(error) }
-  if (parsed.data.status === 'shipped' && item?.order_id) {
-    const orderId = item.order_id
-    after(() => sendOrderSms(orderId, 'shipped', { courier: parsed.data.courier, tracking: parsed.data.tracking }))
+  if (item?.id) {
+    const { id: itemId, order_id: orderId } = item
+    const event = parsed.data.status
+    after(() => sendFulfillmentEmail(itemId, event))
+    if (event === 'shipped') {
+      after(() => sendOrderSms(orderId, 'shipped', { courier: parsed.data.courier, tracking: parsed.data.tracking }))
+    }
   }
   revalidatePath('/creator/orders')
   revalidatePath('/creator')

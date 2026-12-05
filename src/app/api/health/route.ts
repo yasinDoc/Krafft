@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
+import { rateLimit } from '@/lib/rate-limit'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export const dynamic = 'force-dynamic'
@@ -31,6 +32,9 @@ function isOperator(request: NextRequest) {
 
 /** Uptime check: app is up, the database answers, and launch config is complete. */
 export async function GET(request: NextRequest) {
+  if (!isOperator(request) && !(await rateLimit('health'))) {
+    return NextResponse.json({ status: 'rate_limited' }, { status: 429, headers: { 'Retry-After': '60' } })
+  }
   const started = Date.now()
   try {
     const { error } = await createAdminClient().from('products').select('id', { head: true, count: 'exact' }).limit(1)

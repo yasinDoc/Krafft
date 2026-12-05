@@ -7,6 +7,7 @@ import { Pagination } from '@/components/ui/pagination'
 import { cn } from '@/components/ui/utils'
 import { listProducts, type ProductSort } from '@/lib/queries/catalog'
 import { getT } from '@/lib/i18n/server'
+import { rateLimit } from '@/lib/rate-limit'
 import { CATEGORIES, categoryLabel, type CategorySlug } from '@/lib/site'
 
 type Search = { category?: string; q?: string; sort?: string; page?: string }
@@ -32,7 +33,11 @@ export async function generateMetadata({ searchParams }: PageProps<'/products'>)
 
 export default async function ProductsPage({ searchParams }: PageProps<'/products'>) {
   const { category, sort, q, page } = parse((await searchParams) as Search)
-  const { products, total, pageSize } = await listProducts({ category, sort, q, page })
+  // Free-text searches can't be cached, so they are rate-limited per IP.
+  const searchAllowed = q ? await rateLimit('search') : true
+  const { products, total, pageSize } = searchAllowed
+    ? await listProducts({ category, sort, q, page })
+    : { products: [], total: 0, pageSize: 1 }
 
   const href = (overrides: Partial<{ category?: string; sort?: string; page?: number }>) => {
     const p = new URLSearchParams()
@@ -95,7 +100,7 @@ export default async function ProductsPage({ searchParams }: PageProps<'/product
         <EmptyState
           icon={<SearchX className="size-6" />}
           title={t('list.empty.title')}
-          description={q ? t('list.empty.search') : t('list.empty.body')}
+          description={!searchAllowed ? t('list.rateLimited') : q ? t('list.empty.search') : t('list.empty.body')}
           action={{ href: '/products', label: t('list.empty.cta') }}
         />
       )}
