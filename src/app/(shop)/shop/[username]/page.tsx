@@ -1,3 +1,4 @@
+import { ShopMark } from '@/components/brand/kantha'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
@@ -28,20 +29,18 @@ export default async function ShopPage({ params, searchParams }: PageProps<'/sho
 
   return (
     <>
-      <div className="relative h-48 bg-paper sm:h-64">
+      <div className={`relative h-48 sm:h-64 ${shop.banner_url ? 'bg-paper' : 'kantha-paper'}`}>
         {shop.banner_url && (
           <Image src={shop.banner_url} alt="" fill priority sizes="100vw" className="object-cover" />
         )}
       </div>
       <div className="container-page">
         <div className="-mt-12 flex flex-col gap-5 sm:flex-row sm:items-end">
-          <div className="relative size-24 shrink-0 overflow-hidden rounded-full border-4 border-cream bg-accent-soft">
+          <div className="relative size-24 shrink-0 overflow-hidden rounded-full border-4 border-cream bg-paper">
             {shop.avatar_url ? (
               <Image src={shop.avatar_url} alt={shop.shop_name} fill sizes="96px" className="object-cover" />
             ) : (
-              <span className="flex h-full items-center justify-center font-display text-4xl font-semibold text-accent">
-                {shop.shop_name.charAt(0)}
-              </span>
+              <ShopMark name={shop.shop_name} className="size-full" textClassName="text-4xl" />
             )}
           </div>
           <div className="pb-1">

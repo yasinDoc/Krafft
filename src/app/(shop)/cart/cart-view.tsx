@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
+import { Loader2, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
 import { useSyncedCart } from '@/components/cart/use-synced-cart'
 import { EmptyState, Skeleton } from '@/components/ui/misc'
 import { formatTk } from '@/lib/format'
@@ -13,7 +13,8 @@ export function CartView() {
   const { lines, ready, synced, setQuantity, remove } = useSyncedCart()
   const t = useT()
 
-  if (!ready || !synced) {
+  // Show the saved cart straight away; prices are re-checked in the background.
+  if (!ready) {
     return (
       <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
         <div className="space-y-4">
@@ -116,12 +117,21 @@ export function CartView() {
             outside: formatTk(SHIPPING_AREAS.outside_dhaka.fee),
           })}
         </p>
-        <Link
-          href="/checkout"
-          className="mt-6 flex h-12 w-full items-center justify-center rounded-full bg-accent font-medium text-white hover:bg-accent-dark"
-        >
-          {t('cart.checkout')}
-        </Link>
+        {synced ? (
+          <Link
+            href="/checkout"
+            className="mt-6 flex h-12 w-full items-center justify-center rounded-full bg-accent font-medium text-white hover:bg-accent-dark"
+          >
+            {t('cart.checkout')}
+          </Link>
+        ) : (
+          <p
+            role="status"
+            className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent/60 font-medium text-white"
+          >
+            <Loader2 className="size-4 animate-spin" aria-hidden /> {t('cart.checking')}
+          </p>
+        )}
         <Link href="/products" className="mt-3 block text-center text-sm text-muted hover:text-ink">
           {t('cart.continue')}
         </Link>
