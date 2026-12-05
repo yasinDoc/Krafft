@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { buildCsp, createNonce } from '@/lib/csp'
 import type { Database } from '@/types/database'
 
-const PROTECTED_PREFIXES = ['/account', '/orders', '/checkout', '/creator', '/admin']
+const PROTECTED_PREFIXES = ['/account', '/orders', '/checkout', '/creator', '/admin', '/mfa']
 
 /**
  * Runs before every page request:

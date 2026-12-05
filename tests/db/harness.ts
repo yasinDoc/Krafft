@@ -5,11 +5,12 @@ import { PGlite } from '@electric-sql/pglite'
 const root = join(__dirname, '..', '..')
 const migrationsDir = join(root, 'supabase', 'migrations')
 
-export type Actor = { kind: 'anon' } | { kind: 'user'; id: string } | { kind: 'service' }
+export type Actor = { kind: 'anon' } | { kind: 'user'; id: string; aal?: 'aal1' | 'aal2' } | { kind: 'service' }
 
 export const anon: Actor = { kind: 'anon' }
 export const service: Actor = { kind: 'service' }
-export const user = (id: string): Actor => ({ kind: 'user', id })
+/** A signed-in user. Defaults to a two-factor session (aal2); pass 'aal1' for password-only. */
+export const user = (id: string, aal: 'aal1' | 'aal2' = 'aal2'): Actor => ({ kind: 'user', id, aal })
 
 /** A photo in the creator's own upload folder (what Krafft's signed uploads produce). */
 export const imgFor = (userId: string, kind: 'products' | 'shops' = 'products', file = 'p.jpg') =>
@@ -42,7 +43,7 @@ export async function createDb() {
         await tx.exec(`set local role service_role; select set_config('request.jwt.claims', '{"role":"service_role"}', true);`)
       } else {
         await tx.query(`select set_config('request.jwt.claims', $1, true)`, [
-          JSON.stringify({ sub: actor.id, role: 'authenticated' }),
+          JSON.stringify({ sub: actor.id, role: 'authenticated', aal: actor.aal ?? 'aal2' }),
         ])
         await tx.exec('set local role authenticated')
       }

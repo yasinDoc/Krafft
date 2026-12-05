@@ -9,6 +9,7 @@ import { sendOrderEmails } from '@/lib/email'
 import { userMessage, type ActionState } from '@/lib/errors'
 import { beginOnlinePayment } from '@/lib/payments'
 import { getCartProducts } from '@/lib/queries/catalog'
+import { RATE_LIMITED_MESSAGE, rateLimit } from '@/lib/rate-limit'
 import { isOnlinePaymentEnabled } from '@/lib/sslcommerz'
 import { createClient } from '@/lib/supabase/server'
 import { checkoutSchema, fieldErrors, reviewSchema } from '@/lib/validation'
@@ -17,6 +18,7 @@ import { checkoutSchema, fieldErrors, reviewSchema } from '@/lib/validation'
 export async function refreshCart(ids: string[]) {
   const parsed = z.array(z.uuid()).max(50).safeParse(ids)
   if (!parsed.success) return []
+  if (!(await rateLimit('cart-refresh'))) throw new Error(RATE_LIMITED_MESSAGE)
   return getCartProducts(parsed.data)
 }
 
@@ -26,6 +28,7 @@ export async function placeOrder(
 ): Promise<ActionState<{ orderId: string; redirectUrl: string }>> {
   const viewer = await getViewer()
   if (!viewer) return { ok: false, error: 'Please sign in to place your order.' }
+  if (!(await rateLimit('place-order'))) return { ok: false, error: RATE_LIMITED_MESSAGE }
 
   let items: unknown
   try {
@@ -112,6 +115,7 @@ export async function cancelOrder(orderId: string): Promise<ActionState> {
 export async function submitReview(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const viewer = await getViewer()
   if (!viewer) return { ok: false, error: 'Please sign in.' }
+  if (!(await rateLimit('review', viewer.id))) return { ok: false, error: RATE_LIMITED_MESSAGE }
   const parsed = reviewSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return { ok: false, error: 'Please choose a rating.', fields: fieldErrors(parsed.error) }
 

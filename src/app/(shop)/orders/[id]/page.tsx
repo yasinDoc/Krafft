@@ -60,7 +60,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
 
       {(canPay || canCancel) && <OrderActions orderId={order.id} canPay={canPay} canCancel={canCancel} expiresAt={order.expires_at} />}
 
-      <section className="card divide-y divide-line">
+      <section id="reviews" className="card scroll-mt-24 divide-y divide-line">
         {order.order_items.map((item) => {
           const creator = item.creator as unknown as { shop_name: string; username: string } | null
           const stepIndex = STEPS.indexOf(item.fulfillment_status as (typeof STEPS)[number])

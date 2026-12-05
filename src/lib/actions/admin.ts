@@ -4,8 +4,8 @@ import { invalidateCatalog } from '@/lib/cache'
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { z } from 'zod'
-import { getViewer } from '@/lib/auth'
-import { sendCreatorStatusEmail } from '@/lib/email'
+import { adminMfaState, getViewer } from '@/lib/auth'
+import { sendCreatorStatusEmail, sendFulfillmentEmail } from '@/lib/email'
 import { userMessage, type ActionState } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import { creatorReviewSchema, fieldErrors, payoutSchema } from '@/lib/validation'
@@ -13,7 +13,7 @@ import { creatorReviewSchema, fieldErrors, payoutSchema } from '@/lib/validation
 /** Every admin action re-checks the role; RLS enforces it again in the database. */
 async function admin() {
   const viewer = await getViewer()
-  if (viewer?.profile.role !== 'admin') throw new Error('Forbidden')
+  if (viewer?.profile.role !== 'admin' || (await adminMfaState()) !== 'ok') throw new Error('Forbidden')
   return { viewer, supabase: await createClient() }
 }
 
@@ -80,6 +80,7 @@ export async function adminMarkDelivered(itemId: string): Promise<ActionState> {
   if (!z.uuid().safeParse(itemId).success) return { ok: false, error: 'Not found.' }
   const { error } = await supabase.rpc('update_fulfillment', { p_item: itemId, p_status: 'delivered' })
   if (error) return { ok: false, error: userMessage(error) }
+  after(() => sendFulfillmentEmail(itemId, 'delivered'))
   revalidatePath('/admin/orders')
   return { ok: true, message: 'Marked as delivered.' }
 }
