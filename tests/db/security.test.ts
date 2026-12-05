@@ -357,3 +357,12 @@ describe('seed', () => {
     expect(rows).toEqual([{ n: 6 }])
   })
 })
+
+describe('API surface', () => {
+  it('trigger functions are not callable as RPCs', async () => {
+    const someone = await t.createUser('rpc-probe@example.com')
+    for (const actor of [anon, user(someone)]) {
+      await expect(t.as(actor, `select public.audit_admin_changes()`)).rejects.toThrow(/permission denied/)
+    }
+  })
+})

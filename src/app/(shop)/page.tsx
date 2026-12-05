@@ -1,3 +1,4 @@
+import { isOnlinePaymentEnabled } from '@/lib/sslcommerz'
 import Link from 'next/link'
 import { ArrowRight, BadgeCheck, HandHeart, ShieldCheck, Truck } from 'lucide-react'
 import { ProductGrid } from '@/components/products/product-card'
@@ -51,7 +52,7 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
           {(
             [
               { icon: BadgeCheck, key: 'home.trust.verified' },
-              { icon: ShieldCheck, key: 'home.trust.payment' },
+              { icon: ShieldCheck, key: isOnlinePaymentEnabled() ? 'home.trust.payment' : 'home.trust.cod' },
               { icon: Truck, key: 'home.trust.delivery' },
               { icon: HandHeart, key: 'home.trust.maker' },
             ] as const

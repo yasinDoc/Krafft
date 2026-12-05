@@ -1,3 +1,4 @@
+import { isOnlinePaymentEnabled } from '@/lib/sslcommerz'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import Link from 'next/link'
@@ -142,7 +143,7 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
             </li>
             <li className="flex gap-3">
               <ShieldCheck className="size-5 shrink-0 text-accent" aria-hidden />
-              {t('product.payment')}{' '}
+              {t(isOnlinePaymentEnabled() ? 'product.payment' : 'product.paymentCod')}{' '}
               <Link href="/refunds" className="underline">
                 {t('product.returns')}
               </Link>

@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
+import { credentialsKey } from '@/lib/couriers/crypto'
 import { rateLimit } from '@/lib/rate-limit'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -19,6 +20,8 @@ function productionConfigGaps() {
   ]
   const gaps = required.filter((k) => !process.env[k])
   if (process.env.SSLCOMMERZ_SANDBOX !== 'false') gaps.push('SSLCOMMERZ_SANDBOX (still sandbox)')
+  // Optional, but a malformed key silently switches courier booking off.
+  if (process.env.COURIER_CREDENTIALS_KEY && !credentialsKey()) gaps.push('COURIER_CREDENTIALS_KEY (not 32 bytes base64)')
   return gaps
 }
 

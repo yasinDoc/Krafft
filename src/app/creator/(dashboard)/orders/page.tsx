@@ -191,7 +191,17 @@ function Fulfillment({
   if (item.fulfillment_status === 'processing') {
     if (shipment) return lead ? <p className="mt-4 border-t border-line pt-4 text-sm text-muted">Booking with the courier… refresh in a moment.</p> : sameParcel
     if (couriers.length === 0) return <FulfillmentForm itemId={item.item_id} current="processing" />
-    if (!lead) return sameParcel
+    if (!lead) {
+      return (
+        <div className="mt-4 border-t border-line pt-4 text-sm">
+          <p className="text-muted">Booked together with the first item of {item.order_number}.</p>
+          <details className="mt-2">
+            <summary className="cursor-pointer text-muted">Shipping this one separately? Enter its tracking number by hand</summary>
+            <FulfillmentForm itemId={item.item_id} current="processing" />
+          </details>
+        </div>
+      )
+    }
     const { count, cod } = parcel(item.order_id)
     return (
       <BookingPanel

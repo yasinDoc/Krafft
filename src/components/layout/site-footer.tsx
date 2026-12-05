@@ -1,3 +1,4 @@
+import { isOnlinePaymentEnabled } from '@/lib/sslcommerz'
 import Link from 'next/link'
 import { getT } from '@/lib/i18n/server'
 import { CATEGORIES, site } from '@/lib/site'
@@ -37,7 +38,7 @@ export async function SiteFooter() {
           <p>
             © {new Date().getFullYear()} {site.legalName}. {t('footer.madeIn')}
           </p>
-          <p>{t('footer.payments')}</p>
+          <p>{t(isOnlinePaymentEnabled() ? 'footer.payments' : 'footer.paymentsCod')}</p>
         </div>
       </div>
     </footer>

@@ -18,9 +18,9 @@ function config() {
   return { storeId: env.SSLCOMMERZ_STORE_ID, storePassword: env.SSLCOMMERZ_STORE_PASSWORD, base }
 }
 
+/** Reads the env directly: it renders in the footer on every page, so it must never throw. */
 export function isOnlinePaymentEnabled() {
-  const env = serverEnv()
-  return Boolean(env.SSLCOMMERZ_STORE_ID && env.SSLCOMMERZ_STORE_PASSWORD)
+  return Boolean(process.env.SSLCOMMERZ_STORE_ID && process.env.SSLCOMMERZ_STORE_PASSWORD)
 }
 
 export type SessionInput = {
@@ -85,6 +85,8 @@ export type Validation = {
   amount: number
   currency: string
   cardType: string | null
+  /** SSLCommerz fraud screening: true when risk_level is 1 (they advise checking before shipping). */
+  highRisk: boolean
   raw: Record<string, unknown>
 }
 
@@ -103,6 +105,7 @@ export async function validatePayment(valId: string): Promise<Validation> {
     amount: Number(raw.amount ?? 0),
     currency: String(raw.currency_type ?? raw.currency ?? ''),
     cardType: raw.card_type ? String(raw.card_type) : null,
+    highRisk: String(raw.risk_level ?? '0') === '1',
     raw,
   }
 }
