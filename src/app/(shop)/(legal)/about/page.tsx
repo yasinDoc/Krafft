@@ -28,7 +28,7 @@ export default function AboutPage() {
         <li>
           Email: <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>
         </li>
-        <li>Phone: {site.supportPhone} (Sat–Thu, 10am–7pm)</li>
+        {site.supportPhone && <li>Phone: {site.supportPhone} (Sat–Thu, 10am–7pm)</li>}
         <li>Address: {site.address}</li>
       </ul>
     </>

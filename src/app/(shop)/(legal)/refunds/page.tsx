@@ -35,7 +35,8 @@ export default function RefundsPage() {
       </ul>
       <h2>Contact</h2>
       <p>
-        <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a> · {site.supportPhone}
+        <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>
+        {site.supportPhone && <> · {site.supportPhone}</>}
       </p>
     </>
   )

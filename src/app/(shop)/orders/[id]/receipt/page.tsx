@@ -38,7 +38,8 @@ export default async function ReceiptPage({ params }: PageProps<'/orders/[id]/re
             <p className="mt-2 text-sm text-muted">
               {site.legalName} · {site.address}
               <br />
-              {site.supportEmail} · {site.supportPhone}
+              {site.supportEmail}
+              {site.supportPhone && <> · {site.supportPhone}</>}
             </p>
           </div>
           <div className="text-right text-sm">
