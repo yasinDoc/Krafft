@@ -76,6 +76,23 @@ export async function SiteHeader() {
           <CartButton />
         </div>
       </div>
+      {/* Phones: search is the main way into a shop, so it stays visible. */}
+      <form action="/products" role="search" className="container-page pb-3 md:hidden">
+        <label htmlFor="site-search-mobile" className="sr-only">
+          {t('nav.searchLabel')}
+        </label>
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" aria-hidden />
+          <input
+            id="site-search-mobile"
+            name="q"
+            type="search"
+            enterKeyHint="search"
+            placeholder={t('nav.searchPlaceholder')}
+            className="h-10 w-full rounded-full border border-line bg-white pr-4 pl-10 text-base outline-none focus:border-accent focus:ring-3 focus:ring-accent/15"
+          />
+        </div>
+      </form>
     </header>
   )
 }

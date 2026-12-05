@@ -1,3 +1,5 @@
+import Image from 'next/image'
+import { ShopMark } from '@/components/brand/kantha'
 import { isOnlinePaymentEnabled } from '@/lib/sslcommerz'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
@@ -158,9 +160,13 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
           )}
 
           <Link href={`/shop/${creator.username}`} className="card mt-8 flex items-start gap-4 p-5 hover:border-ink/20">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-soft font-display text-xl font-semibold text-accent">
-              {creator.shop_name.charAt(0)}
-            </div>
+            {creator.avatar_url ? (
+              <span className="relative size-12 shrink-0 overflow-hidden rounded-full bg-paper">
+                <Image src={creator.avatar_url} alt="" fill sizes="48px" className="object-cover" />
+              </span>
+            ) : (
+              <ShopMark name={creator.shop_name} className="size-12 shrink-0 [--stitch-inset:4px]" textClassName="text-xl" />
+            )}
             <div>
               <p className="text-xs text-muted">{t('product.madeBy')}</p>
               <p className="font-medium">{creator.shop_name}</p>
