@@ -6,7 +6,8 @@ export const site = {
   // Set NEXT_PUBLIC_SUPPORT_EMAIL / NEXT_PUBLIC_SUPPORT_PHONE in production;
   // /api/health reports "degraded" until they are configured.
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@krafft.com.bd',
-  supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE || '+880 1700-000000',
+  // No placeholder: a made-up number would send customers' calls to a stranger.
+  supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE || null,
   legalName: 'Krafft',
   address: 'Dhaka, Bangladesh',
 } as const
