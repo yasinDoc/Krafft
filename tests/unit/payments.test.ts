@@ -126,6 +126,13 @@ describe('validatePayment', () => {
     await expect(validatePayment('V1')).resolves.toMatchObject({ valid: false })
   })
 
+  it('flags payments SSLCommerz marks as high risk', async () => {
+    fetchMock.mockResolvedValue(json(200, { status: 'VALID', risk_level: '1', risk_title: 'Unusual card' }))
+    await expect(validatePayment('V1')).resolves.toMatchObject({ valid: true, highRisk: true })
+    fetchMock.mockResolvedValue(json(200, { status: 'VALID', risk_level: '0' }))
+    await expect(validatePayment('V1')).resolves.toMatchObject({ highRisk: false })
+  })
+
   it('calls the validator with our store credentials', async () => {
     fetchMock.mockResolvedValue(json(200, { status: 'VALID' }))
     await validatePayment('V 1')

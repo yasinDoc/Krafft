@@ -86,6 +86,8 @@ export async function placeOrder(
 export async function payOrder(orderId: string): Promise<ActionState<{ redirectUrl: string }>> {
   const viewer = await getViewer()
   if (!viewer || !z.uuid().safeParse(orderId).success) return { ok: false, error: 'Order not found.' }
+  if (!isOnlinePaymentEnabled()) return { ok: false, error: 'Online payment is temporarily unavailable. Please try again later.' }
+  if (!(await rateLimit('place-order', viewer.id))) return { ok: false, error: RATE_LIMITED_MESSAGE }
 
   // RLS: the buyer can only read their own order.
   const supabase = await createClient()
@@ -97,7 +99,8 @@ export async function payOrder(orderId: string): Promise<ActionState<{ redirectU
   try {
     return { ok: true, data: { redirectUrl: await beginOnlinePayment(order.id, viewer.email) } }
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Could not start the payment.' }
+    console.error('[payOrder] payment init failed', err instanceof Error ? err.message : err)
+    return { ok: false, error: 'Could not start the payment. Please try again in a minute.' }
   }
 }
 

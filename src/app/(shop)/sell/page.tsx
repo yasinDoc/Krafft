@@ -1,3 +1,4 @@
+import { isOnlinePaymentEnabled } from '@/lib/sslcommerz'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, BarChart3, Camera, HandCoins, ShieldCheck, Store, Truck } from 'lucide-react'
@@ -64,9 +65,19 @@ export default async function SellPage() {
         <div className="container-page grid gap-6 md:grid-cols-3">
           {[
             { icon: Store, title: 'Your own shop page', text: 'A beautiful storefront at krafft/shop/your-name with your story and all your work.' },
-            { icon: ShieldCheck, title: 'Secure payments', text: 'bKash, Nagad, cards and cash on delivery — we handle the money, you focus on making.' },
+            {
+              icon: ShieldCheck,
+              title: 'Simple payments',
+              text: isOnlinePaymentEnabled()
+                ? 'bKash, Nagad, cards and cash on delivery. Every taka is tracked in your dashboard.'
+                : 'Buyers pay cash on delivery to your courier, and every taka is tracked in your dashboard.',
+            },
             { icon: BarChart3, title: 'Orders & earnings', text: 'See every order, mark shipments, and track what you’ve earned in one dashboard.' },
-            { icon: Truck, title: 'Ship your way', text: 'Hand parcels to Pathao, Steadfast, RedX or any courier and add the tracking number.' },
+            {
+              icon: Truck,
+              title: 'Ship your way',
+              text: 'Book Steadfast or Pathao parcels in one click, or use any courier and add the tracking number.',
+            },
             { icon: Camera, title: 'Look professional', text: 'Upload up to 8 photos per piece — we optimise them automatically for fast loading.' },
             { icon: HandCoins, title: 'Get discovered', text: 'Buyers come to Krafft looking for handmade. No ads or algorithms to fight.' },
           ].map(({ icon: Icon, title, text }) => (

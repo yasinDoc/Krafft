@@ -138,6 +138,40 @@ export const fulfillmentSchema = z.object({
   tracking: optionalText(80, 'Tracking number'),
 })
 
+/** A courier merchant login. Secrets are trimmed but otherwise kept exactly as typed. */
+export const courierAccountSchema = z.discriminatedUnion('courier', [
+  z.object({
+    courier: z.literal('steadfast'),
+    apiKey: trimmed(8, 200, 'API key'),
+    secretKey: trimmed(8, 200, 'Secret key'),
+  }),
+  z.object({
+    courier: z.literal('pathao'),
+    clientId: trimmed(3, 200, 'Client ID'),
+    clientSecret: trimmed(8, 300, 'Client secret'),
+    username: email,
+    password: z.string().min(1, 'Password is required.').max(200, 'Password is too long.'),
+    storeId: z.string().trim().regex(/^\d{1,20}$/, 'Store ID is a number from your Pathao panel.'),
+  }),
+])
+
+const optionalPositiveInt = z.preprocess(
+  (v) => (v === '' || v === null ? undefined : v),
+  z.coerce.number().int().positive().optional(),
+)
+
+export const bookShipmentSchema = z.object({
+  orderId: z.uuid(),
+  courier: z.enum(['steadfast', 'pathao']),
+  weightKg: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? 0.5 : v),
+    z.coerce.number().min(0.1, 'Weight must be at least 0.1 kg.').max(10, 'Weight must be at most 10 kg.'),
+  ),
+  note: optionalText(200, 'Note'),
+  cityId: optionalPositiveInt,
+  zoneId: optionalPositiveInt,
+})
+
 export const accountSchema = z.object({
   fullName: trimmed(2, 120, 'Name'),
   phone: z.union([bdPhone, z.literal('').transform(() => null)]),

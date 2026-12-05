@@ -45,6 +45,8 @@ export async function deleteAccount(_prev: ActionState, formData: FormData): Pro
   const supabase = await createClient()
   const { error } = await supabase.rpc('prepare_account_deletion')
   if (error) return { ok: false, error: userMessage(error) }
+  // Courier logins are the creator's own secrets: remove them with the account.
+  await createAdminClient().from('creator_courier_accounts').delete().eq('creator_id', viewer.id)
 
   const { error: authError } = await createAdminClient().auth.admin.deleteUser(viewer.id, true)
   if (authError) {

@@ -13,6 +13,8 @@ export const RULES = {
   review: { limit: 10, windowSeconds: 3600 },
   upload: { limit: 60, windowSeconds: 600 },
   health: { limit: 60, windowSeconds: 60 },
+  courier: { limit: 30, windowSeconds: 600 },
+  'courier-webhook': { limit: 300, windowSeconds: 60 },
 } as const satisfies Record<string, RateLimitRule>
 
 export type RateLimitAction = keyof typeof RULES

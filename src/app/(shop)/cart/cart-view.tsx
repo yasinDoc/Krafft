@@ -105,7 +105,7 @@ export function CartView() {
           </div>
           <div className="flex justify-between">
             <dt className="text-muted">
-              {t('cart.deliveryFrom', { n: shops.length })}
+              {shops.length === 1 ? t('cart.deliveryFromOne') : t('cart.deliveryFrom', { n: shops.length })}
             </dt>
             <dd>{t('cart.from', { amount: formatTk(totals.shipping) })}</dd>
           </div>

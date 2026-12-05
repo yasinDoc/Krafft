@@ -73,6 +73,15 @@ export async function handlePaymentCallback(
         after(() => sendAlert('Payment received for an expired order — refund due', { tran_id: tranId, order: orderId }, { level: 'warning' }))
       }
       if (order?.status === 'confirmed') after(() => sendOrderEmails(order.id))
+      if (v.highRisk) {
+        after(() =>
+          sendAlert(
+            'High-risk online payment: check before the creator ships',
+            { tran_id: tranId, order: orderId, reason: String(v.raw.risk_title ?? '') },
+            { level: 'warning' },
+          ),
+        )
+      }
       return { orderId, status: 'paid' }
     }
     console.warn('[payments] validation rejected', tranId, v.raw.status)
