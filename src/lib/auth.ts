@@ -1,6 +1,8 @@
 import 'server-only'
 import { cache } from 'react'
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { safeNext } from '@/lib/redirect'
 import { createClient } from '@/lib/supabase/server'
 import type { Tables } from '@/types/database'
 
@@ -44,7 +46,10 @@ export async function requireCreator() {
  * Admins must have passed two-factor sign-in (authenticator app) this session.
  * The database enforces the same rule (is_admin() requires aal2).
  */
-export async function requireAdmin(next = '/admin') {
+export async function requireAdmin(nextOverride?: string) {
+  // The admin layout can't see the URL; the proxy passes it as x-pathname.
+  const requested = (await headers()).get('x-pathname') ?? ''
+  const next = nextOverride ?? (requested.startsWith('/admin') ? safeNext(requested, '/admin') : '/admin')
   const viewer = await requireViewer(next)
   if (viewer.profile.role !== 'admin') redirect('/')
   const mfa = await adminMfaState()

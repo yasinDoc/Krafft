@@ -25,6 +25,8 @@ export async function updateSession(request: NextRequest) {
     const headers = new Headers(request.headers)
     headers.set('x-nonce', nonce)
     headers.set('Content-Security-Policy', csp)
+    // Lets layouts (which can't see the URL) send people back where they were going.
+    headers.set('x-pathname', request.nextUrl.pathname + request.nextUrl.search)
     return NextResponse.next({ request: { headers } })
   }
 
