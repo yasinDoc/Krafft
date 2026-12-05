@@ -40,10 +40,24 @@ export async function requireCreator() {
   return viewer as Viewer & { creator: Tables<'creator_profiles'> }
 }
 
-export async function requireAdmin() {
-  const viewer = await requireViewer('/admin')
+/**
+ * Admins must have passed two-factor sign-in (authenticator app) this session.
+ * The database enforces the same rule (is_admin() requires aal2).
+ */
+export async function requireAdmin(next = '/admin') {
+  const viewer = await requireViewer(next)
   if (viewer.profile.role !== 'admin') redirect('/')
+  const mfa = await adminMfaState()
+  if (mfa !== 'ok') redirect(`/mfa${mfa === 'setup' ? '/setup' : ''}?next=${encodeURIComponent(next)}`)
   return viewer
+}
+
+/** 'ok' = two-factor session; 'verify' = has an app, must enter a code; 'setup' = no app yet. */
+export async function adminMfaState(): Promise<'ok' | 'verify' | 'setup'> {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  if (data?.currentLevel === 'aal2') return 'ok'
+  return data?.nextLevel === 'aal2' ? 'verify' : 'setup'
 }
 
 export { safeNext } from '@/lib/redirect'

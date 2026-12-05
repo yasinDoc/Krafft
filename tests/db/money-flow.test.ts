@@ -315,3 +315,38 @@ describe('photo descriptions (P2-8)', () => {
     ).rejects.toThrow(/check constraint/)
   })
 })
+
+describe('rate limiting', () => {
+  it('allows up to the limit per window, then blocks; keys are independent', async () => {
+    const hit = async (key: string) =>
+      (await t.as<{ ok: boolean }>(service, `select public.hit_rate_limit($1, 3, 60) as ok`, [key]))[0]!.ok
+    expect([await hit('test:a'), await hit('test:a'), await hit('test:a')]).toEqual([true, true, true])
+    expect(await hit('test:a')).toBe(false)
+    expect(await hit('test:b')).toBe(true)
+  })
+
+  it('is server-only', async () => {
+    await expect(t.as(anon, `select public.hit_rate_limit('x', 1, 60)`)).rejects.toThrow(/permission denied/)
+    const u = await t.createUser('ratelimit@example.com')
+    await expect(t.as(user(u), `select public.hit_rate_limit('x', 1, 60)`)).rejects.toThrow(/permission denied/)
+    await expect(t.as(user(u), `select * from public.rate_limits`)).rejects.toThrow(/permission denied/)
+  })
+})
+
+describe('admin requires two-factor (aal2)', () => {
+  it('an admin signed in with only a password has no admin powers', async () => {
+    const a = await t.createUser('mfa-admin@example.com')
+    await t.makeAdmin(a)
+    const c = await t.createCreator('mfacheck', { approve: false })
+
+    // Password-only session (aal1): treated like a normal user.
+    await t.as(user(a, 'aal1'), `update public.creator_profiles set status = 'approved' where user_id = $1`, [c.id])
+    expect(await t.sudo(`select status from public.creator_profiles where user_id = $1`, [c.id])).toEqual([{ status: 'pending' }])
+    await expect(t.as(user(a, 'aal1'), `select * from public.admin_creator_balances()`)).rejects.toThrow(/Not allowed/)
+    expect(await t.as(user(a, 'aal1'), `select * from public.payments`)).toHaveLength(0)
+
+    // Two-factor session (aal2): full admin.
+    await t.as(user(a, 'aal2'), `update public.creator_profiles set status = 'approved' where user_id = $1`, [c.id])
+    expect(await t.sudo(`select status from public.creator_profiles where user_id = $1`, [c.id])).toEqual([{ status: 'approved' }])
+  })
+})

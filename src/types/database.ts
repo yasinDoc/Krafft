@@ -345,6 +345,7 @@ export type Database = {
       }
       mark_refunded: { Args: { p_order: string; p_reference: string }; Returns: Database['public']['Tables']['orders']['Row'] }
       prepare_account_deletion: { Args: Record<string, never>; Returns: undefined }
+      hit_rate_limit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: boolean }
       is_admin: { Args: Record<string, never>; Returns: boolean }
       admin_creator_balances: {
         Args: Record<string, never>

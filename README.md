@@ -92,6 +92,14 @@ In the Supabase SQL editor:
 update public.profiles set role = 'admin' where email = 'you@example.com';
 ```
 
+**Admins must use two-factor sign-in.** The first time an admin opens `/admin` they're asked to scan a QR code with an authenticator app (Google Authenticator, Authy, 1Password…); after that, every new session asks for a 6-digit code. The database enforces it too: without a two-factor session, an admin account has no admin powers.
+
+If an admin loses their phone, remove their authenticator in the SQL editor so they can set it up again:
+
+```sql
+delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'admin@example.com');
+```
+
 ## Deploying to production
 
 1. **Supabase**
