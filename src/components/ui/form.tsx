@@ -13,7 +13,7 @@ type FieldProps = {
   hint?: React.ReactNode
   className?: string
   children?: React.ReactNode
-  optional?: boolean
+  optional?: boolean | string
 }
 
 /** Label + control + hint/error, wired up for accessibility. */
@@ -30,7 +30,9 @@ export function Field({ label, name, error, hint, className, children, optional 
     <div className={cn('space-y-1.5', className)}>
       <label htmlFor={name} className="block text-sm font-medium text-ink">
         {label}
-        {optional && <span className="ml-1 font-normal text-muted">(optional)</span>}
+        {optional && (
+          <span className="ml-1 font-normal text-muted">{typeof optional === 'string' ? optional : '(optional)'}</span>
+        )}
       </label>
       {child}
       {error ? (

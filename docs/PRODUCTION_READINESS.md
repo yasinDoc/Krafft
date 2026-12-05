@@ -31,7 +31,7 @@ Every item in section 3 that can be fixed in code **is done**, with tests (127 u
 | P1-6 No signed-in e2e | ✅ Buyer COD checkout → creator ships/delivers → review → receipt → admin collection → audit log | CI job `e2e-flows` |
 | P1-7 Backups | ✅ Daily encrypted (gpg AES-256) dump workflow. Owner: add `SUPABASE_DB_URL` + `BACKUP_PASSPHRASE` secrets; Pro + PITR recommended | `.github/workflows/backup.yml` |
 | P2-1 Launch config | ⏳ Owner (support contact, Resend, SSLCommerz live, cron secret) | `/api/health` |
-| P2-2 Bangla | ⏳ Not started: needs native-speaker copy review | — |
+| P2-2 Bangla | ✅ বাংলা / English switch for header, footer, home, listings, product page, cart and checkout (Noto Sans Bengali, `<html lang>`). ⏳ Owner: native-speaker review of `src/lib/i18n/messages.ts` before launch | `src/lib/i18n/` |
 | P2-3 SMS | ✅ Optional BulkSMSBD order-confirmed / shipped texts (`SMS_API_KEY`, `SMS_SENDER_ID`) | `src/lib/sms.ts` |
 | P2-4 Audit log | ✅ Trigger-written, read-only, `/admin/activity` | migration `20261205020000` |
 | P2-5 Account deletion | ✅ Self-service on `/account`: cancels unshipped orders, closes the shop, scrubs data, soft-deletes the login | `prepare_account_deletion()` |

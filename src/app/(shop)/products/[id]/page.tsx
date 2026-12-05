@@ -11,6 +11,7 @@ import { getViewer } from '@/lib/auth'
 import { siteUrl } from '@/lib/env'
 import { formatDate, formatTk } from '@/lib/format'
 import { SHIPPING_AREAS } from '@/lib/pricing'
+import { getT } from '@/lib/i18n/server'
 import { getProduct, getProductReviews, listProducts } from '@/lib/queries/catalog'
 import { categoryLabel } from '@/lib/site'
 
@@ -42,22 +43,23 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
   if (!product) notFound()
   const creator = product.creator as unknown as Creator
 
-  const [{ reviews, rating }, more, viewer, requestHeaders] = await Promise.all([
+  const [{ reviews, rating }, more, viewer, requestHeaders, t] = await Promise.all([
     getProductReviews(product.id),
     listProducts({ creatorId: creator.user_id, limit: 5 }),
     getViewer(),
     headers(),
+    getT(),
   ])
   const moreFromShop = more.products.filter((p) => p.id !== product.id).slice(0, 4)
 
   const isOwn = viewer?.id === creator.user_id
   const purchasable = product.status === 'active' && product.stock > 0
   const disabledReason = isOwn
-    ? 'This is your product'
+    ? t('product.yours')
     : product.status === 'archived' || product.status === 'draft' || product.status === 'paused'
-      ? 'Not available'
+      ? t('product.unavailable')
       : !purchasable
-        ? 'Sold out'
+        ? t('product.soldOut')
         : undefined
 
   const jsonLd = {
@@ -90,11 +92,11 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
       />
       <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted">
         <Link href="/products" className="hover:text-accent">
-          Shop
+          {t('product.shop')}
         </Link>
         <span className="mx-2">/</span>
         <Link href={`/products?category=${product.category}`} className="hover:text-accent">
-          {categoryLabel(product.category)}
+          {t(`category.${product.category}`)}
         </Link>
       </nav>
 
@@ -108,7 +110,7 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
           <h1 className="mt-3 text-4xl leading-tight font-semibold">{product.title}</h1>
           {rating && rating.count > 0 && (
             <a href="#reviews" className="mt-3 flex items-center gap-2 text-sm text-muted">
-              <Stars value={rating.average} /> {rating.average} · {rating.count} review{rating.count === 1 ? '' : 's'}
+              <Stars value={rating.average} /> {t('product.reviewsCount', { avg: rating.average, n: rating.count })}
             </a>
           )}
           <p className="mt-5 text-3xl font-medium">{formatTk(product.price)}</p>
@@ -131,21 +133,25 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
           <ul className="mt-8 space-y-3 border-y border-line py-6 text-sm text-ink-soft">
             <li className="flex gap-3">
               <Truck className="size-5 shrink-0 text-accent" aria-hidden />
-              Delivery {formatTk(SHIPPING_AREAS.inside_dhaka.fee)} inside Dhaka ({SHIPPING_AREAS.inside_dhaka.eta}),{' '}
-              {formatTk(SHIPPING_AREAS.outside_dhaka.fee)} elsewhere ({SHIPPING_AREAS.outside_dhaka.eta}).
+              {t('product.delivery', {
+                inside: formatTk(SHIPPING_AREAS.inside_dhaka.fee),
+                insideEta: SHIPPING_AREAS.inside_dhaka.eta,
+                outside: formatTk(SHIPPING_AREAS.outside_dhaka.fee),
+                outsideEta: SHIPPING_AREAS.outside_dhaka.eta,
+              })}
             </li>
             <li className="flex gap-3">
               <ShieldCheck className="size-5 shrink-0 text-accent" aria-hidden />
-              Pay online with bKash, Nagad or card — or cash on delivery.{' '}
+              {t('product.payment')}{' '}
               <Link href="/refunds" className="underline">
-                Returns policy
+                {t('product.returns')}
               </Link>
             </li>
           </ul>
 
           {product.description && (
             <div className="mt-8">
-              <h2 className="font-sans text-sm font-semibold tracking-wider uppercase">About this piece</h2>
+              <h2 className="font-sans text-sm font-semibold tracking-wider uppercase">{t('product.about')}</h2>
               <p className="mt-3 leading-7 whitespace-pre-line text-ink-soft">{product.description}</p>
             </div>
           )}
@@ -155,7 +161,7 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
               {creator.shop_name.charAt(0)}
             </div>
             <div>
-              <p className="text-xs text-muted">Made by</p>
+              <p className="text-xs text-muted">{t('product.madeBy')}</p>
               <p className="font-medium">{creator.shop_name}</p>
               {creator.location && (
                 <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
@@ -169,9 +175,9 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
       </div>
 
       <section id="reviews" className="mt-20 scroll-mt-24">
-        <h2 className="text-2xl font-semibold">Reviews</h2>
+        <h2 className="text-2xl font-semibold">{t('product.reviews')}</h2>
         {reviews.length === 0 ? (
-          <p className="mt-3 text-muted">No reviews yet. Reviews come from verified buyers after delivery.</p>
+          <p className="mt-3 text-muted">{t('product.noReviews')}</p>
         ) : (
           <ul className="mt-6 grid gap-4 md:grid-cols-2">
             {reviews.map((r) => (
@@ -181,7 +187,7 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
                   <span className="text-xs text-muted">{formatDate(r.created_at)}</span>
                 </div>
                 {r.comment && <p className="mt-3 text-sm leading-6 text-ink-soft">{r.comment}</p>}
-                <p className="mt-3 text-xs font-medium text-muted">{r.reviewer_name} · Verified purchase</p>
+                <p className="mt-3 text-xs font-medium text-muted">{r.reviewer_name} · {t('product.verified')}</p>
               </li>
             ))}
           </ul>
@@ -190,7 +196,7 @@ export default async function ProductPage({ params }: PageProps<'/products/[id]'
 
       {moreFromShop.length > 0 && (
         <section className="mt-20">
-          <h2 className="mb-8 text-2xl font-semibold">More from {creator.shop_name}</h2>
+          <h2 className="mb-8 text-2xl font-semibold">{t('product.moreFrom', { shop: creator.shop_name })}</h2>
           <ProductGrid products={moreFromShop} />
         </section>
       )}
