@@ -41,6 +41,11 @@ const serverSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).default('Krafft <orders@krafft.com.bd>'),
   CRON_SECRET: z.string().min(16).optional(),
+  // 32 random bytes, base64. Encrypts creators' courier logins (src/lib/couriers/crypto.ts).
+  COURIER_CREDENTIALS_KEY: z
+    .string()
+    .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64')
+    .optional(),
 })
 
 let serverCache: z.infer<typeof serverSchema> | undefined
@@ -58,6 +63,7 @@ export function serverEnv() {
     RESEND_API_KEY: process.env.RESEND_API_KEY || undefined,
     EMAIL_FROM: process.env.EMAIL_FROM || undefined,
     CRON_SECRET: process.env.CRON_SECRET || undefined,
+    COURIER_CREDENTIALS_KEY: process.env.COURIER_CREDENTIALS_KEY || undefined,
   })
   return serverCache
 }

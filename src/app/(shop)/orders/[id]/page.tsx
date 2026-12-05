@@ -1,3 +1,4 @@
+import { trackingUrl } from '@/lib/couriers/links'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -115,6 +116,20 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
                         <>
                           {' '}
                           · Tracking <span className="font-mono">{item.tracking_number}</span>
+                          {trackingUrl(item.courier, item.tracking_number) && (
+                            <>
+                              {' '}
+                              ·{' '}
+                              <a
+                                href={trackingUrl(item.courier, item.tracking_number)!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-medium text-accent underline underline-offset-2"
+                              >
+                                Track parcel
+                              </a>
+                            </>
+                          )}
                         </>
                       )}
                     </p>

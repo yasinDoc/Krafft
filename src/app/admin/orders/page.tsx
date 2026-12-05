@@ -1,3 +1,4 @@
+import { SHIPMENT_STATUS_LABELS } from '@/lib/couriers/links'
 import Link from 'next/link'
 import { StatusBadge, statusLabel } from '@/components/ui/badge'
 import { EmptyState, PageHeader } from '@/components/ui/misc'
@@ -29,7 +30,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<'/admi
   let query = supabase
     .from('orders')
     .select(
-      'id, order_number, status, payment_status, payment_method, total, created_at, refund_due_at, refunded_at, refund_reference, shipping_name, shipping_phone, shipping_city, order_items(id, product_title, quantity, fulfillment_status, courier, tracking_number, creator:creator_profiles(shop_name))',
+      'id, order_number, status, payment_status, payment_method, total, created_at, refund_due_at, refunded_at, refund_reference, shipping_name, shipping_phone, shipping_city, order_items(id, product_title, quantity, fulfillment_status, courier, tracking_number, creator:creator_profiles(shop_name)), shipments(courier, status, courier_status, consignment_id)',
       { count: 'exact' },
     )
     .in('status', [...FILTERS[key].status])
@@ -98,6 +99,16 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<'/admi
                   Refunded {formatDateTime(o.refunded_at)} · ref <span className="font-mono">{o.refund_reference}</span>
                 </p>
               )}
+              {o.shipments.map((s) => (
+                <p
+                  key={s.consignment_id ?? s.courier}
+                  className={`mt-3 text-sm ${['returned', 'cancelled', 'partial_delivered', 'unknown'].includes(s.status) ? 'text-danger' : 'text-ink-soft'}`}
+                >
+                  {s.courier === 'steadfast' ? 'Steadfast' : 'Pathao'} parcel{' '}
+                  <span className="font-mono">{s.consignment_id ?? '—'}</span> · {SHIPMENT_STATUS_LABELS[s.status] ?? s.status}
+                  {s.courier_status && <span className="text-muted"> (courier: {s.courier_status})</span>}
+                </p>
+              ))}
               <ul className="mt-3 divide-y divide-line rounded-xl bg-paper px-4">
                 {o.order_items.map((i) => {
                   const creator = i.creator as unknown as { shop_name: string } | null

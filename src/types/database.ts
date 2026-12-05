@@ -19,6 +19,17 @@ export type CreatorBalance = {
   available: number
 }
 
+export type CourierId = 'steadfast' | 'pathao'
+export type ShipmentStatus =
+  | 'booking'
+  | 'booked'
+  | 'in_transit'
+  | 'delivered'
+  | 'partial_delivered'
+  | 'returned'
+  | 'cancelled'
+  | 'unknown'
+
 export type Database = {
   public: {
     Tables: {
@@ -265,6 +276,50 @@ export type Database = {
           { foreignKeyName: 'admin_events_actor_id_fkey'; columns: ['actor_id']; isOneToOne: false; referencedRelation: 'profiles'; referencedColumns: ['id'] },
         ]
       }
+      creator_courier_accounts: {
+        Row: {
+          creator_id: string
+          courier: CourierId
+          credentials: string
+          store_id: string | null
+          label: string
+          webhook_secret: string
+        } & Timestamps
+        Insert: {
+          creator_id: string
+          courier: CourierId
+          credentials: string
+          store_id?: string | null
+          label: string
+          webhook_secret: string
+        }
+        Update: { credentials?: string; store_id?: string | null; label?: string; webhook_secret?: string }
+        Relationships: [
+          { foreignKeyName: 'creator_courier_accounts_creator_id_fkey'; columns: ['creator_id']; isOneToOne: false; referencedRelation: 'creator_profiles'; referencedColumns: ['user_id'] },
+        ]
+      }
+      shipments: {
+        Row: {
+          id: string
+          order_id: string
+          creator_id: string
+          courier: CourierId
+          status: ShipmentStatus
+          consignment_id: string | null
+          tracking_code: string | null
+          cod_amount: number
+          courier_status: string | null
+          delivery_fee: number | null
+          raw: Json | null
+          last_checked_at: string | null
+        } & Timestamps
+        Insert: never
+        Update: never
+        Relationships: [
+          { foreignKeyName: 'shipments_order_id_fkey'; columns: ['order_id']; isOneToOne: false; referencedRelation: 'orders'; referencedColumns: ['id'] },
+          { foreignKeyName: 'shipments_creator_id_fkey'; columns: ['creator_id']; isOneToOne: false; referencedRelation: 'creator_profiles'; referencedColumns: ['user_id'] },
+        ]
+      }
     }
     Views: {
       public_reviews: {
@@ -347,6 +402,31 @@ export type Database = {
       prepare_account_deletion: { Args: Record<string, never>; Returns: undefined }
       hit_rate_limit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: boolean }
       is_admin: { Args: Record<string, never>; Returns: boolean }
+      begin_shipment: {
+        Args: { p_order: string; p_creator: string; p_courier: CourierId }
+        Returns: { shipment_id: string; cod_amount: number; item_count: number; order_number: string }[]
+      }
+      record_shipment: {
+        Args: {
+          p_shipment: string
+          p_consignment: string
+          p_tracking: string | null
+          p_courier_status: string | null
+          p_status: string
+          p_delivery_fee: number | null
+          p_raw: Json | null
+        }
+        Returns: Database['public']['Tables']['shipments']['Row']
+      }
+      cancel_shipment_booking: { Args: { p_shipment: string }; Returns: undefined }
+      apply_courier_status: {
+        Args: { p_courier: CourierId; p_consignment: string; p_courier_status: string | null; p_status: string; p_raw: Json | null }
+        Returns: { shipment_id: string; order_id: string; status: ShipmentStatus; changed: boolean; delivered_items: string[] }[]
+      }
+      get_creator_courier_accounts: {
+        Args: Record<string, never>
+        Returns: { courier: CourierId; label: string; store_id: string | null; webhook_secret: string; connected_at: string }[]
+      }
       admin_creator_balances: {
         Args: Record<string, never>
         Returns: CreatorBalance[]
